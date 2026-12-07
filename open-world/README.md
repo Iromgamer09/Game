@@ -10,19 +10,22 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 
 ## Systeme
 - **FPS:** Sprinten (Shift), Springen, Ducken (C), Ausdauer, Medkits (H), Schwebezustände, Wasser
-- **Waffen (Tasten 1–7):** Pistole, SMG, Sturmgewehr, Schrotflinte, Sniper (Zoom + Atemkontrolle + Kugelabfall + Tarnung im Unterholz), RPG, Granaten & Rauch (G). Rückstoß, Nachladen (R), Kopfschüsse (x3), Schalldämpfer (Schwarzmarkt)
+- **Waffen (Tasten 1–8):** Pistole, SMG, Sturmgewehr, Schrotflinte, Sniper (Zoom + Atemkontrolle + Kugelabfall + Tarnung im Unterholz), RPG, Granaten, Rauchgranaten. Rückstoß, Nachladen (R), Kopfschüsse (x3), Schalldämpfer (Schwarzmarkt), Zielfernrohr-Zoom, ADS-Zoom für alle Waffen
 - **Fahrzeuge (E):** Limousine, Sportwagen, SUV, Motorrad, LKW, Bus, Taxi, Militär-Jeep, Transporter, Panzer (Turm folgt Maus, LMB = Kanone), Helikopter (Space/C + W/S), Boot, Flugzeug (ab 100 km/h hebt ab). Schaden, Explosionen, Sprit, Tankstellen, Reparatur ($150)
-- **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter
-- **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht
+- **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
+- **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht; Gangs überfallen Zivilisten, kämpfen gegen Armee um Kontrollpunkte
 - **Polizei:** 1–5 Sterne (Heat-System), Streifenwagen, Straßensperren ab 3★, Polizeihubschrauber ab 4★, SWAT ab 5★, Verhaftung → Gefängnis, Absitzen oder Strafe zahlen (Polizeistation), Abklingen beim Verstecken
 - **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenasyl
 - **Jobs (J):** Taxifahrer, Lieferfahrer, Busfahrer, Militärkontrakt, Pilot
-- **Missionen:** Hauptstory (4 Kapitel), Jobs, dynamische Ereignisse (Gangüberfälle, Unfälle)
+- **Missionen:** Hauptstory (4 Kapitel), Jobs, dynamische Ereignisse (Gangüberfälle, Unfälle, brennende LKWs, Gangkriege mit Militärverstärkung)
+- **Lebendige Welt:** KI-Verkehr wird permanent aufgefüllt, Militärkonvois auf der Autobahn, Ziel-Lichtsäule + Distanzanzeige führen zu jedem Auftrag
+- **Sammlerstücke & Geheimnisse:** 10 leuchtende Sammlerstücke ($500 + XP je Stück), verstecktes Tunnel-Lager, Sniper-Kiste am Westrand
 - **Battlefield:** 3 Kontrollpunkte (Flagge + Ring), Armee- und Gang-Verstärkung, Rückeroberung, Belohnungen
 - **Hund:** Rex folgt dir, F befiehlt Angriff/Zurück
 - **UI:** Minimap, große Karte (M), Kompass, HP/Ausdauer/Weste, Munition, Geld, XP/Level, Skills (K), Fahndungssterne, Uhrzeit/Wetter, Auftragslog (TAB), Fahrzeuginfos
 - **Welt:** Tag-Nacht-Zyklus, Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne, Straßenlaternen
-- **Speichern:** F5 speichern, F9 laden (localStorage)
+- **Speichern:** F5 speichern, F9 laden (localStorage, inkl. Sammlerstücke & Funde)
+- **Komfort:** Regeneration außerhalb von Kämpfen, C zum Ducken umschalten, Hinweis-Toasts beim Start
 
 ## Standardbelegung
 | Taste | Aktion |
@@ -34,7 +37,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 | R / G / H | Nachladen · Granate · Medkit |
 | E | Interagieren / ein-/aussteigen |
 | F | Hund befehlen |
-| 1–7 | Waffe wählen |
+| 1–8 | Waffe wählen |
 | TAB / K / J / M | Aufträge · Skills · Jobs · Karte |
 | F5 / F9 | Speichern / Laden |
 
