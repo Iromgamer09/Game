@@ -122,7 +122,7 @@ canvas#game{display:block}
     <b>R / G / H</b><span>Nachladen / Granate (G=Rauch) / Medkit</span>
     <b>E</b><span>Interagieren · Fahrzeug ein-/aussteigen</span>
     <b>F</b><span>Wardogs: Angriffsbefehl</span>
-    <b>1-8</b><span>Waffen wählen</span>
+    <b>1-9</b><span>Waffen wählen</span>
     <b>J / K / TAB / M</b><span>Jobs & Markt / Skills / Aufträge / Karte</span>
     <b>F5 / F9</b><span>Speichern / Laden</span>
   </div>
@@ -790,9 +790,10 @@ const WPN={
  sniper:{name:'LR-50 SNIPER',dmg:115,head:4,mag:5,rate:1.5,spread:.0012,recoil:.045,range:950,auto:false,kind:'sniper',scope:true,drop:.05,price:4400,ammoPrice:150},
  rpg:{name:'RPG-7',dmg:0,mag:1,rate:1.6,range:650,auto:false,kind:'cannon',proj:true,price:9500,ammoPrice:900},
  grenade:{name:'GRANATE',thrown:true,price:250},
- smoke:{name:'RAUCHGRANATE',thrown:true,smoke:true,price:150}
+ smoke:{name:'RAUCHGRANATE',thrown:true,smoke:true,price:150},
+ lmg:{name:'M-249 LMG',dmg:24,head:2.5,mag:100,rate:.085,spread:.045,recoil:.014,range:180,auto:true,kind:'rifle',price:5200,ammoPrice:300}
 };
-const WORDER=['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke'];
+const WORDER=['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke','lmg'];
 function initAmmo(){for(const id in WPN){if(!S.ammo[id])S.ammo[id]=WPN[id].thrown?0:{mag:WPN[id].mag,res:Math.ceil(WPN[id].mag*4)};}S.ammo.grenade=S.inv.grenade;S.ammo.smoke=S.inv.smoke;}
 initAmmo();
 function skillVal(id){return S.skills[id]||0;}
@@ -827,11 +828,12 @@ const vm={};
  const rg=new THREE.Group();cyl(rg,.05,.05,.9,gunM,0,0,-.3,Math.PI/2);cyl(rg,.06,.06,.12,darkM,0,0,-.78,Math.PI/2);part(rg,.04,.14,.12,woodM,0,-.12,-.05);part(rg,.03,.1,.03,darkM,0,-.14,-.5);addFlash(rg,0,0,-.86);vm.rpg=rg;
  const gr=new THREE.Group();cyl(gr,.05,.05,.11,new THREE.MeshLambertMaterial({color:0x3a4a35}),0,0,-.1);part(gr,.03,.03,.05,darkM,0,0,-.18);vm.grenade=gr;
  const smk=new THREE.Group();cyl(smk,.05,.05,.14,new THREE.MeshLambertMaterial({color:0x555c55}),0,0,-.1);cyl(smk,.02,.02,.03,gunM,0,.08,-.1);vm.smoke=smk;
+ const lm=new THREE.Group();part(lm,.06,.12,.5,gunM,0,0,-.2);part(lm,.05,.14,.1,darkM,0,-.12,.06);cyl(lm,.016,.016,.5,gunM,0,.04,-.55,Math.PI/2);cyl(lm,.07,.07,.1,darkM,0,-.13,-.1,0);part(lm,.045,.05,.3,darkM,0,.09,-.24);addFlash(lm,0,.04,-.86);vm.lmg=lm;
  for(const k in vm){vm[k].visible=false;vm[k].traverse(o=>{o.castShadow=false;o.renderOrder=10;});camera.add(vm[k]);}
  vm.pistol.visible=true;
 })();
-const HIP={pistol:[.22,-.22,-.45],smg:[.22,-.22,-.5],rifle:[.22,-.24,-.55],shotgun:[.22,-.24,-.6],sniper:[.24,-.25,-.6],rpg:[.26,-.3,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42]};
-const ADSP={pistol:[0,-.12,-.32],smg:[0,-.1,-.4],rifle:[0,-.1,-.46],shotgun:[0,-.1,-.5],sniper:[0,-.06,-.5],rpg:[0,-.16,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42]};
+const HIP={pistol:[.22,-.22,-.45],smg:[.22,-.22,-.5],rifle:[.22,-.24,-.55],shotgun:[.22,-.24,-.6],sniper:[.24,-.25,-.6],rpg:[.26,-.3,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42],lmg:[.24,-.26,-.58]};
+const ADSP={pistol:[0,-.12,-.32],smg:[0,-.1,-.4],rifle:[0,-.1,-.46],shotgun:[0,-.1,-.5],sniper:[0,-.06,-.5],rpg:[0,-.16,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42],lmg:[0,-.12,-.5]};
 function updateViewmodel(dt,moving,bobT){
  const w=WPN[P.wpn],g=vm[P.wpn];if(!g)return;
  const tgt=P.ads&&!w.thrown?ADSP[P.wpn]:HIP[P.wpn];
@@ -1157,7 +1159,7 @@ addEventListener('keydown',e=>{
  }
  if(e.code.startsWith('Digit')){
   const n=+e.code.slice(5);
-  if(n>=1&&n<=8){const id=WORDER[n-1];if(S.ownedWeapons[id])switchWeapon(id);}
+  if(n>=1&&n<=9){const id=WORDER[n-1];if(S.ownedWeapons[id])switchWeapon(id);}
  }
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -1270,7 +1272,9 @@ const VCFG={
  boat:{name:'Boot',w:2.4,l:6.4,h:1.2,speed:30,accel:12,turn:1.5,fuel:90,hp:130,r:3,price:6000,camH:1.8,color:0xdfe4e8,water:true},
  plane:{name:'Sportflugzeug',w:8.4,l:7,h:1.4,speed:70,accel:10,turn:1.2,fuel:180,hp:180,r:3.6,price:85000,camH:1.9,color:0xe8e4da,air:true,plane:true},
  mil:{name:'Transporter',w:2.4,l:6,h:1.8,speed:26,accel:10,turn:1.5,fuel:120,hp:220,r:2.9,price:0,camH:2.2,color:0x4a5238,mil:true},
- ambulance:{name:'Krankenwagen',w:2.2,l:5,h:1.4,speed:30,accel:14,turn:1.9,fuel:90,hp:170,r:2.6,price:0,camH:1.9,color:0xe8e8e8}
+ ambulance:{name:'Krankenwagen',w:2.2,l:5,h:1.4,speed:30,accel:14,turn:1.9,fuel:90,hp:170,r:2.6,price:0,camH:1.9,color:0xe8e8e8},
+ van:{name:'Transporter',w:2.1,l:5.2,h:1.5,speed:26,accel:11,turn:1.7,fuel:100,hp:180,r:2.7,price:3200,camH:2,color:0x8a8a92},
+ banktruck:{name:'Geldtransporter',w:2.4,l:5.8,h:2,speed:22,accel:8,turn:1.3,fuel:130,hp:320,r:3,price:12000,camH:2.4,color:0x2e3a4a,armor:1}
 };
 const wheelG=new THREE.CylinderGeometry(.38,.38,.3,10),wheelM=new THREE.MeshLambertMaterial({color:0x14161a});
 function buildVehicleMesh(type,cfg){
@@ -2135,7 +2139,7 @@ function updateWantedFromHeat(){
  if(w>S.wanted){tone(440,.2,.3);tone(330,.25,.3);}
  S.wanted=w;
 }
-let copSpawnT=0,roadblockT=0,swatT=0,roadblocks=[];
+let copSpawnT=0,roadblockT=0,swatT=0,roadblocks=[],radioT=10;
 let policeHeli=null;
 function spawnPoliceHeli(){
  if(policeHeli&&!policeHeli.destroyed)return;
@@ -2257,6 +2261,13 @@ function updatePolice(dt){
  if(S.wanted>=3){
   roadblockT-=dt;
   if(roadblockT<=0){roadblockT=28;spawnRoadblock();}
+ }
+ radioT-=dt;
+ if(radioT<=0){
+  radioT=rand(14,24);
+  const calls=['FUNK: Alle Einheiten, Verdächtiger im Bereich '+Math.round(P.pos.x/100)*100+'/'+Math.round(P.pos.z/100)*100,
+   'FUNK: Verstärkung angefordert, Fahnung läuft','FUNK: Zeugen beschreiben den Täter','FUNK: Sperre einrichten, er kommt vorbei'];
+  toastMsg(calls[randi(0,calls.length-1)]);
  }
  if(S.wanted>=4&&!policeHeli)spawnPoliceHeli();
  if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=25;
@@ -2408,7 +2419,7 @@ function openShop(kind){
  let html='<h3>';
  if(kind==='gun'){
   html+='WAFFENHANDEL</h3>';
-  for(const id of['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke']){
+  for(const id of['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke','lmg']){
    const w=WPN[id],owned=S.ownedWeapons[id];
    html+='<div class="row"><span>'+w.name+' <small>'+(owned?'':'$'+Math.ceil(w.price*priceMul()))+'</small></span>';
    if(owned)html+='<button data-a="buyAmmo:'+id+'">MUNITION</button>';
@@ -2424,7 +2435,7 @@ function openShop(kind){
  }
  if(kind==='dealer'){
   html+='FAHRZEUGHAUS</h3>';
-  for(const t of['sedan','sports','suv','bike','truck','jeep','bus','tank','heli','boat','plane']){
+  for(const t of['sedan','sports','suv','bike','truck','van','jeep','bus','tank','banktruck','heli','boat','plane']){
    const c=VCFG[t];
    html+='<div class="row"><span>'+c.name+' <small>TEMP '+c.speed+' · HP '+c.hp+'</small></span><button data-a="buyVeh:'+t+'">$'+c.price+'</button></div>';
   }
@@ -2443,6 +2454,9 @@ function openShop(kind){
   html+='<div class="row"><span>Busfahrer — Route abfahren</span><button data-a="job:bus">STARTEN</button></div>';
   html+='<div class="row"><span>Militärkontrakt — Kontrollpunkte</span><button data-a="job:soldier">STARTEN</button></div>';
   html+='<div class="row"><span>Pilot — Fracht zum Flughafen</span><button data-a="job:pilot">STARTEN</button></div>';
+  html+='<div class="row"><span>Mechaniker — Pannendienst</span><button data-a="job:mech">STARTEN</button></div>';
+  html+='<div class="row"><span>Sanitäter — Notfallrettung</span><button data-a="job:medic">STARTEN</button></div>';
+  html+='<div class="row"><span>Kriminell — Geldtransport abfangen</span><button data-a="job:rob">STARTEN</button></div>';
  }
  if(kind==='gas'){
   html+='DORFLADEN</h3>';
@@ -2554,6 +2568,48 @@ function startJob(kind){
    check(){if(P.inVehicle&&P.inVehicle.type==='bus'&&d2(P.pos.x,P.pos.z,this.stops[this.si][0],this.stops[this.si][1])<10){this.si++;S.busStop=this.si;if(this.si>=4)return'done';toastMsg('Haltestelle '+this.si+'/4');}return null;}});
  }
  if(kind==='soldier')startSoldierJob();
+ if(kind==='mech'){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(4,rp.pts.length-5);
+  const p=rp.pts[k];
+  const v=spawnVehicle('sedan',p[0],p[1],rand(0,6.28));
+  v.hp=25;v.fuel=0;v.driver=null;
+  setMission({kind:'mech',title:'MECHANIKER: PANNE',desc:()=>'Fahrzeugbergung: kaputtes Auto abschleppen/reparieren (8m Nähe)',reward:'$240 + XP',
+   marker:()=>({x:v.pos.x,z:v.pos.z,col:'#e8a020'}),
+   check(){if(v.destroyed)return'done';if(d2(P.pos.x,P.pos.z,v.pos.x,v.pos.z)<64){const dt2=Math.min(.1,worldT-(this.lt||worldT));this.lt=worldT;v.hp=Math.min(v.cfg.hp,v.hp+60*dt2);if(v.hp>=v.cfg.hp*.9)return'done';}return null;}});
+  toastMsg('Mechaniker-Einsatz: Fahrzeug liegt auf der Strecke');
+ }
+ if(kind==='medic'){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(4,rp.pts.length-5);
+  const p=rp.pts[k];
+  const inj=new Human('civ',p[0]+rand(-4,4),p[1]+rand(-4,4));
+  inj.hp=8;inj.fearT=20;inj.danger={x:p[0],z:p[1]};
+  setMission({kind:'medic',title:'SANITÄTER: NOTFALL',desc:()=>'Verletzten helfen: hinfahren und stabilisieren (5m)',reward:'$260 + XP',
+   marker:()=>({x:inj.pos.x,z:inj.pos.z,col:'#e84a8a'}),
+   check(){if(inj.dead)return'done';if(d2(P.pos.x,P.pos.z,inj.pos.x,inj.pos.z)<25){const dt2=Math.min(.1,worldT-(this.lt||worldT));this.lt=worldT;inj.hp=Math.min(inj.maxHp,inj.hp+30*dt2);if(Math.random()<dt2*2)spark(inj.pos.clone().add(V3(0,1.2,0)),2,0x44dd66);if(inj.hp>=inj.maxHp*.8)return'done';}return null;}});
+  toastMsg('Sanitäter-Einsatz: Verletzter gemeldet!');
+ }
+ if(kind==='rob'){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(4,rp.pts.length-5);
+  const p=rp.pts[k];
+  const v=spawnVehicle('banktruck',p[0],p[1],rand(0,6.28));
+  v.ai=true;v.driver='AI';
+  setMission({kind:'rob',title:'GELDTRANSPORTER ABFANGEN',desc:()=>'Transporter stoppen und stehlen — Vorsicht: gepanzert!',reward:'$1500 + XP',
+   marker:()=>({x:v.pos.x,z:v.pos.z,col:'#e8d020'}),
+   check(){
+    if(v.destroyed)return'done';
+    if(P.inVehicle===v){
+     this.stage=2;this.desc=()=>'Beute zum Schwarzmarkt bringen!';updateQuestLog();
+     this.marker=()=>({x:poi.blackmarket[0],z:poi.blackmarket[1],col:'#c85a2a'});
+     this.check=()=>{if(d2(P.pos.x,P.pos.z,poi.blackmarket[0],poi.blackmarket[1])<120)return'done';return null;};
+     crimeEvent(P.pos.x,P.pos.z,3,'Geldtransport geraubt');
+    }
+    return null;
+   }});
+  toastMsg('Ein Geldtransporter ist unterwegs — abfangen!',true);
+ }
  if(kind==='pilot'){
   setMission({kind:'pilot',title:'FRACHTFLUG',desc:()=>'Fracht zum Flughafen bringen',reward:'$800 + XP',
    marker:()=>({x:poi.airport[0],z:poi.airport[1],col:'#e8e4da'}),
@@ -2569,10 +2625,14 @@ function startSoldierJob(){
 }
 function finishMission(){
  const m=S.mission;
- const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,main1:200,main2:350,main3:600,main4:1200,dyn:250};
- const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,main1:60,main2:100,main3:180,main4:350,dyn:70};
- addMoney(pay[m.kind]||200);addXP(xp[m.kind]||80);
- toastMsg('AUFTRAG ERFÜLLT: +$'+(pay[m.kind]||200),true);
+ const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,mech:240,medic:260,rob:1500,dyn:250,main1:200,main2:350,main3:600,main4:1200};
+ const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,mech:70,medic:80,rob:150,heist:400,strike:250,dyn:70,main1:60,main2:100,main3:180,main4:350};
+ let cash=pay[m.kind]||200;
+ if(m.kind==='strike')cash=400+m.wave*200;
+ if(m.kind==='heist')cash=0;
+ addMoney(cash);addXP(xp[m.kind]||80);
+ toastMsg('AUFTRAG ERFÜLLT'+(cash>0?': +$'+cash:' — Beute bereits kassiert'),true);
+ if(m.kind==='strike'){strikeWave=Math.min(8,strikeWave+1);toastMsg('STRIKE: Welle '+strikeWave+' verfügbar — Camp-Level steigt!');}
  tone(880,.2,.3);tone(1170,.3,.3);
  S.mission=null;
  advanceMainChain();
@@ -2649,7 +2709,7 @@ function updateMissions(dt){
  }
 }
 function dynamicEvent(){
- const roll=randi(0,4);
+ const roll=randi(0,6);
  if(roll===0){
   const ang=rand(0,6.28),dd=rand(40,80);
   const x=P.pos.x+Math.cos(ang)*dd,z=P.pos.z+Math.sin(ang)*dd;
@@ -2679,7 +2739,7 @@ function dynamicEvent(){
    marker:()=>({x:v.pos.x,z:v.pos.z,col:'#ff7a2a'}),
    check:()=>{if(v.destroyed)return'done';if(d2(P.pos.x,P.pos.z,v.pos.x,v.pos.z)<144)return'done';return null;},dyn:true});
   if(Math.random()<.7)explosion(v.pos.clone().add(V3(0,1,0)),4,60,false);
- }else{
+ }else if(roll===4){
   const p=poi.blackmarket;
   for(let i=0;i<3;i++)new Human('gang',p[0]+rand(-8,8),p[1]+rand(-8,8));
   const bg=poi.baseG;
@@ -2691,6 +2751,30 @@ function dynamicEvent(){
   setMission({kind:'dyn',title:'DYNAMISCH: GANGKRIEG',desc:()=>'Gangkrieg am Schwarzmarkt — schlage die Gang nieder',reward:'$350 + XP',
    marker:()=>({x:p[0],z:p[1],col:'#e84a4a'}),
    check:()=>{const alive=humans.some(h=>h.faction==='gang'&&!h.dead&&d2(h.pos.x,h.pos.z,p[0],p[1])<50);if(!alive)return'done';return null;}});
+ }else if(roll===5){
+  const ang=rand(0,6.28),dd=rand(120,260);
+  const x=P.pos.x+Math.cos(ang)*dd,z=P.pos.z+Math.sin(ang)*dd;
+  const v=spawnVehicle('heli',x,Math.max(groundY(x,z),0)+30,rand(0,6.28));
+  v.hp=40;v.climb=-1;v.fly=true;v.speed=10;v.ai=false;v.driver=null;
+  setMission({kind:'dyn',title:'DYNAMISCH: HELIKOPTER-ABSTURZ',desc:()=>'Absturzstelle untersuchen — Wrack sichern',reward:'$400 + XP',
+   marker:()=>({x:v.pos.x,z:v.pos.z,col:'#ff7a2a'}),
+   check:()=>{if(v.destroyed)return'done';if(d2(P.pos.x,P.pos.z,v.pos.x,v.pos.z)<100&&Math.abs(v.pos.y-groundY(v.pos.x,v.pos.z))<3)return'done';return null;},dyn:true});
+  toastMsg('Notruf: Hubschrauber in Not!',true);
+ }else{
+  const p=marketPts[randi(0,marketPts.length-1)];
+  for(let i=0;i<8;i++){
+   const c=new Human('civ',p[0]+rand(-10,10),p[1]+rand(-10,10));
+   c.setDest(p[0]+rand(-6,6),p[1]+rand(-6,6));c.stateT=30;
+  }
+  toastMsg('Demonstration auf dem Markt — bleibt friedlich!',true);
+  setMission({kind:'dyn',title:'DYNAMISCH: DEMONSTRATION',desc:()=>'Demo beobachten: 20s friedlich bleiben (keine Schüsse!)',reward:'$150 + XP',
+   marker:()=>({x:p[0],z:p[1],col:'#3a8ae8'}),
+   check(){
+    if(this.t0===undefined)this.t0=worldT;
+    if(heat>WTHRESH[1])return'done';
+    if(worldT-this.t0>20)return'done';
+    return null;
+   },dyn:true});
  }
 }
 addInt(-566,-676,7,'Verstecktes Lager (Tunnelende)',()=>{
@@ -2704,6 +2788,140 @@ addInt(-900,0,7,'Rastplatz mit Kiste',()=>{
  S.stash3=true;S.money+=600;giveWeapon('sniper');
  toastMsg('LR-50 Sniper + $600 gefunden!',true);clickSfx(1100,.3);addXP(80);
 });
+(function bankBld(){
+ let bx=90,bz=-140;
+ for(let i=0;i<40;i++){if(!nearRoad(bx,bz,14))break;bx+=8;}
+ const by=groundY(bx,bz);
+ poi.bank=[bx,bz];
+ addBuilding(bx,bz,18,14,10,concreteMat,by);
+ box(2,4.6,.4,new THREE.MeshLambertMaterial({color:0xd8d8d8}),bx,by+2.3,bz-7.2,0);
+ box(4,1,0.3,new THREE.MeshLambertMaterial({color:0x2e5a34}),bx,by+6.5,bz-7.2,0);
+ addInt(bx,bz-8,5,'BANK — E: Tresor knacken (RISIKO!)',startHeist);
+})();
+function startHeist(){
+ if(S.mission){toastMsg('Erst aktuellen Auftrag abschließen');return;}
+ heat=Math.max(heat,WTHRESH[4]);updateWantedFromHeat();
+ toastMsg('ALARMMELDUNG! Sicherheitskräfte informiert',true);
+ setMission({kind:'heist',title:'BANKÜBERFALL',desc:()=>'Tresor leeren — bleib in der Bank (Dauer: 4s)',reward:'$3000 + XP',
+  marker:()=>({x:poi.bank[0],z:poi.bank[1],col:'#3ac86a'}),
+  check(){
+   if(this.got)return'done';
+   if(d2(P.pos.x,P.pos.z,poi.bank[0],poi.bank[1])<100){
+    if(!this.t0)this.t0=worldT;
+    if(worldT-this.t0>4){
+     this.got=true;S.money+=3000;toastMsg('$3000 erbeutet! ENTKOMMEN — zum Bunker!',true);
+     this.desc=()=>'Entkommen! Fahre zum Bunker';updateQuestLog();
+     this.marker=()=>({x:poi.bunker[0],z:poi.bunker[1],col:'#7df0ff'});
+     this.check=()=>{if(d2(P.pos.x,P.pos.z,poi.bunker[0],poi.bunker[1])<90)return'done';return null;};
+    }
+   }else this.t0=0;
+   return null;
+  }});
+}
+(function milcamp(){
+ let cx=820,cz=-560;
+ for(let i=0;i<40;i++){if(!nearRoad(cx,cz,16))break;cz-=8;}
+ const cy=groundY(cx,cz);
+ poi.milcamp=[cx,cz];
+ const wallM=new THREE.MeshLambertMaterial({color:0x4a4438});
+ addBuilding(cx-17,cz,1.2,30,2.6,wallM,cy);
+ addBuilding(cx+17,cz,1.2,30,2.6,wallM,cy);
+ addBuilding(cx-11,cz-15,13,1.2,2.6,wallM,cy);
+ addBuilding(cx+11,cz-15,13,1.2,2.6,wallM,cy);
+ addBuilding(cx,cz+15,9,1.2,2.6,wallM,cy);
+ addBuilding(cx-9,cz+6,12,6,4,rustMat,cy);
+ addBuilding(cx+9,cz+6,12,6,4,rustMat,cy);
+ addBuilding(cx+13,cz-11,2.6,2.6,7,wallM,cy);
+ box(4.2,.4,4.2,woodMat,cx+13,cy+7.2,cz-11,0);
+ box(4.2,.9,2.6,wallM,cx+13,cy+7.9,cz-9.9,0);
+ for(let i=0;i<5;i++)box(1.4,1.4,1.4,woodMat,cx+rand(-8,8),cy+.7,cz+rand(-8,8),rand(0,3));
+ for(let i=0;i<2;i++){
+  const g=new Human('gang',cx+rand(-8,8),cz+rand(-8,8));
+  g.homeBase=[cx,cz];g.vision=Math.max(g.vision,60);
+ }
+ addInt(cx,cz+17.5,8,'MILIZ-CAMP — E: STRIKE-EINSATZ starten',startStrike);
+})();
+let strikeWave=1;
+function startStrike(){
+ closeMenu();
+ if(S.mission){toastMsg('Erst aktuellen Auftrag abschließen');return;}
+ const cx=poi.milcamp[0],cz=poi.milcamp[1];
+ const n=3+strikeWave*2;
+ const spawned=[];
+ for(let i=0;i<n;i++){
+  const m=new Human('gang',cx+rand(-14,14),cz+rand(-14,14));
+  m.homeBase=[cx,cz];m.vision=Math.max(m.vision,65);
+  spawned.push(m);
+ }
+ setMission({kind:'strike',title:'STRIKE — CAMP RÄUMEN (WELLE '+strikeWave+')',wave:strikeWave,count:n,units:spawned,
+  desc(){const alive=this.units.filter(h=>!h.dead).length;return 'Miliz ausschalten: '+(this.count-alive)+'/'+this.count+' · Nutze Deckung & Rex (F)!';},
+  reward:'$'+(400+strikeWave*200)+' + XP',
+  marker:()=>({x:cx,z:cz,col:'#c85a2a'}),
+  check:()=>{const alive=spawned.some(h=>!h.dead);if(!alive)return'done';return null;}});
+ toastMsg('STRIKE-EINSATZ: Räume das Camp! Welle '+strikeWave,true);
+}
+const pickups=[];
+const pickupGeo=new THREE.BoxGeometry(.8,.8,.8);
+function spawnPickup(x,z,type){
+ const col=type==='medkit'?0xe8e8e8:type==='ammo'?0x9a8a3a:0x3a6a9a;
+ const m=new THREE.Mesh(pickupGeo,new THREE.MeshLambertMaterial({color:col}));
+ m.position.set(x,groundY(x,z)+.6,z);scene.add(m);
+ pickups.push({m,type,x,z,t:0});
+}
+function spawnInitialPickups(){
+ const cx=poi.milcamp[0],cz=poi.milcamp[1];
+ spawnPickup(cx-6,cz+3,'ammo');spawnPickup(cx+6,cz+3,'ammo');spawnPickup(cx,cz+3,'medkit');
+ spawnPickup(poi.bunker[0]+4,poi.bunker[1],'ammo');spawnPickup(poi.bunker[0]-4,poi.bunker[1],'medkit');
+ for(const g of[[-560,-548],[-260,-80],[500,200]]){spawnPickup(g[0]+3,g[1]+3,'ammo');spawnPickup(g[0]-3,g[1]+3,'medkit');}
+ for(let i=0;i<8;i++){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(4,rp.pts.length-5);
+  const p=rp.pts[k];
+  spawnPickup(p[0]+rand(-5,5),p[1]+rand(-5,5),Math.random()<.6?'ammo':'medkit');
+ }
+}
+function updatePickups(dt){
+ for(const p of pickups){
+  if(!p.m.visible){p.t-=dt;if(p.t<=0)p.m.visible=true;continue;}
+  p.m.rotation.y+=dt;
+  if(!P.dead&&d2(P.pos.x,P.pos.z,p.x,p.z)<2.9){
+   if(p.type==='medkit'){S.inv.medkit++;hudEls.invMed.textContent=S.inv.medkit;toastMsg('+1 Medkit aufgenommen');}
+   else{
+    const w=WPN[P.wpn];
+    if(S.ammo[P.wpn]&&!w.thrown){S.ammo[P.wpn].res+=w.mag*2;updateAmmoUI();toastMsg('+Munition für '+w.name);}
+    else{S.money+=50;toastMsg('+$50');}
+   }
+   clickSfx(1400,.2);p.m.visible=false;p.t=45;
+  }
+ }
+}
+(function worldDetails(){
+ for(let i=0;i<4;i++){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(6,rp.pts.length-7);
+  const p=rp.pts[k];
+  const y=groundY(p[0],p[1]);
+  box(.3,2.6,.3,metalMat,p[0]+5,y+1.3,p[1],0);
+  box(4,2.2,1.4,new THREE.MeshLambertMaterial({color:0x3a4a5a}),p[0]+5,y+1.1,p[1]+2,0);
+  box(4,.15,2.6,new THREE.MeshLambertMaterial({color:0x5a6a7a}),p[0]+5,y+2.3,p[1]+2,0);
+ }
+ for(let i=0;i<8;i++){
+  const rp=roadPolys[randi(0,roadPolys.length-1)];
+  const k=randi(6,rp.pts.length-7);
+  const p=rp.pts[k];
+  const y=groundY(p[0],p[1]);
+  const dm=box(1.8,1.2,1.1,new THREE.MeshLambertMaterial({color:[0x2a5a3a,0x5a3a2a,0x3a3a5a][i%3]}),p[0]+6,y+.6,p[1],rand(0,3));
+  box(1.8,.12,1.1,dm.material,p[0]+6,y+1.25,p[1],dm.rotation.y);
+ }
+ for(let i=0;i<3;i++){
+  const rp=roadPolys[i*3%roadPolys.length];
+  const k=Math.floor(rp.pts.length*(.25+i*.25));
+  const p=rp.pts[k];
+  const y=groundY(p[0],p[1]);
+  box(.5,8,.5,metalMat,p[0]+8,y+4,p[1],0);
+  box(6,3,.3,new THREE.MeshLambertMaterial({color:[0xc83a3a,0x3a6ac8,0xc8a23a][i]}),p[0]+8,y+6.5,p[1]+1.6,0);
+ }
+})();
 const premap=document.createElement('canvas');
 premap.width=premap.height=480;
 (function renderPremap(){
@@ -2990,6 +3208,7 @@ function loop(){
   updateMissions(dt);
   updateTraffic(dt);
   updateCollectibles(dt);
+  updatePickups(dt);
  }
  updateInteract();
  hudT-=dt;
@@ -3007,6 +3226,7 @@ function loop(){
 function init(){
  spawnParkedCars();
  spawnInitialHumans();
+ spawnInitialPickups();
  P.pos.set(poi.market[0]+rand(-10,10),0,poi.market[1]+rand(-10,10));
  P.pos.y=groundY(P.pos.x,P.pos.z);
  P.eyeH=1.62;

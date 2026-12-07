@@ -10,15 +10,19 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 
 ## Systeme
 - **FPS:** Sprinten (Shift), Springen, Ducken (C), Ausdauer, Medkits (H), Schwebezustände, Wasser
-- **Waffen (Tasten 1–8):** Pistole, SMG, Sturmgewehr, Schrotflinte, Sniper (Zoom + Atemkontrolle + Kugelabfall + Tarnung im Unterholz), RPG, Granaten, Rauchgranaten. Rückstoß, Nachladen (R), Kopfschüsse (x3), Schalldämpfer (Schwarzmarkt), Zielfernrohr-Zoom, ADS-Zoom für alle Waffen
-- **Fahrzeuge (E):** Limousine, Sportwagen, SUV, Motorrad, LKW, Bus, Taxi, Militär-Jeep, Transporter, Panzer (Turm folgt Maus, LMB = Kanone), Helikopter (Space/C + W/S), Boot, Flugzeug (ab 100 km/h hebt ab). Schaden, Explosionen, Sprit, Tankstellen, Reparatur ($150)
+- **Waffen (Tasten 1–9):** Pistole, SMG, Sturmgewehr, Schrotflinte, Sniper (Zoom + Atemkontrolle + Kugelabfall + Tarnung im Unterholz), RPG, Granaten, Rauchgranaten, **M-249 LMG** (100-Schuss-Gurt). Rückstoß, Nachladen (R), Kopfschüsse (x3), Schalldämpfer (Schwarzmarkt), Zielfernrohr-Zoom, ADS-Zoom für alle Waffen
+- **Fahrzeuge (E):** Limousine, Sportwagen, SUV, Motorrad, LKW, Van, Bus, Taxi, Militär-Jeep, Transporter, **Geldtransporter (gepanzert)**, Panzer (Turm folgt Maus, LMB = Kanone), Helikopter (Space/C + W/S), Boot, Flugzeug (ab 100 km/h hebt ab), Krankenwagen. Schaden, Explosionen, Sprit, Tankstellen, Reparatur ($150)
+- **Munition & Medkits in der Welt:** Kisten an Militärstandorten, Tankstellen, im Bunker und am Straßenrand — aufnehmen mit Draufgehen (respawnen nach 45 s)
 - **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
 - **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht; Gangs überfallen Zivilisten, kämpfen gegen Armee um Kontrollpunkte
 - **Polizei:** 1–5 Sterne (Heat-System), Streifenwagen, Straßensperren ab 3★, Polizeihubschrauber ab 4★, SWAT ab 5★, Verhaftung → Gefängnis, Absitzen oder Strafe zahlen (Polizeistation), Abklingen beim Verstecken
 - **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenasyl
-- **Jobs (J):** Taxifahrer, Lieferfahrer, Busfahrer, Militärkontrakt, Pilot
-- **Missionen:** Hauptstory (4 Kapitel), Jobs, dynamische Ereignisse (Gangüberfälle, Unfälle, brennende LKWs, Gangkriege mit Militärverstärkung)
-- **Lebendige Welt:** KI-Verkehr wird permanent aufgefüllt, Militärkonvois auf der Autobahn, Ziel-Lichtsäule + Distanzanzeige führen zu jedem Auftrag
+- **Jobs (J):** Taxifahrer, Lieferfahrer, Busfahrer, Militärkontrakt, Pilot, **Mechaniker** (Pannendienst), **Sanitäter** (Notfallrettung), **Kriminell** (Geldtransporter abfangen)
+- **STRIKE-Modus (aus OPEN STRIKE):** Miliz-Camp im Osten — Wellen-basierte Camp-Räumungen (Welle 1–8, steigende Gegnerzahl & Belohnung), Patrouillen-KI, Munitionskisten vor Ort, Rex deckt dich
+- **Verbrechen:** **Banküberfall** (Alarm, 4 Sterne, $3000, Flucht zum Bunker), Geldtransport-Raub, Schwarzmarkt-Beuteverkauf, Autodiebstahl
+- **Missionen:** Hauptstory (4 Kapitel), Jobs, dynamische Ereignisse (Gangüberfälle, Unfälle, brennende LKWs, Gangkriege, **Hubschrauberabstürze, Demonstrationen**)
+- **Lebendige Welt:** KI-Verkehr wird permanent aufgefüllt, Militärkonvois auf der Autobahn, **Polizeifunk-Meldungen bei Fahndung**, Ziel-Lichtsäule + Distanzanzeige führen zu jedem Auftrag
+- **Weltdetails:** Bushaltestellen, Müllcontainer, Werbetafeln entlang der Straßen
 - **Sammlerstücke & Geheimnisse:** 10 leuchtende Sammlerstücke ($500 + XP je Stück), verstecktes Tunnel-Lager, Sniper-Kiste am Westrand
 - **Battlefield:** 3 Kontrollpunkte (Flagge + Ring), Armee- und Gang-Verstärkung, Rückeroberung, Belohnungen
 - **Hund:** Rex folgt dir, F befiehlt Angriff/Zurück
@@ -37,7 +41,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 | R / G / H | Nachladen · Granate · Medkit |
 | E | Interagieren / ein-/aussteigen |
 | F | Hund befehlen |
-| 1–8 | Waffe wählen |
+| 1–9 | Waffe wählen |
 | TAB / K / J / M | Aufträge · Skills · Jobs · Karte |
 | F5 / F9 | Speichern / Laden |
 
