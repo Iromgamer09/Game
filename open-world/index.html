@@ -404,6 +404,11 @@ function addBuilding(x,z,w,d,h,mat,y0){
    const t=WINTEX[randi(0,WINTEX.length-1)].clone();t.needsUpdate=true;
    t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/3.2)));
    m2=new THREE.MeshLambertMaterial({color:0xffffff,map:t});
+   const ac=new THREE.Mesh(new THREE.BoxGeometry(Math.min(3,w*.2),1,Math.min(2.4,d*.2)),new THREE.MeshLambertMaterial({color:0x8a8f96}));
+   ac.position.set(x+rand(-w*.25,w*.25),y0+h+.5,z+rand(-d*.25,d*.25));ac.castShadow=true;scene.add(ac);
+   if(h>14){
+    const ac2=ac.clone();ac2.position.set(x+rand(-w*.25,w*.25),y0+h+.5,z+rand(-d*.25,d*.25));ac2.scale.set(.7,.7,.7);scene.add(ac2);
+   }
   }
   const bld=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m2||mat||WT[randi(0,2)]);
   bld.position.set(x,y0+h/2,z);bld.castShadow=true;bld.receiveShadow=true;scene.add(bld);
@@ -587,6 +592,7 @@ function marketStand(x,z,ry){
   marketStand(-34,26,.2);marketStand(-8,26,-.15);marketStand(18,26,.1);marketStand(-20,4,3.1);
   const gY=shopBuilding(poi.gunshop[0],poi.gunshop[1],12,10,'WAFFEN & AMMO');
   addInt(poi.gunshop[0],poi.gunshop[1]-2,4.5,'WAFFENHANDEL — E: Handeln',()=>openShop('gun'));
+  addInt(poi.gunshop[0]+4,poi.gunshop[1]+4,3.5,'AUSRAUBEN — E: Kasse leeren (POLIZEI!)',()=>startRobbery(poi.gunshop[0],poi.gunshop[1]));
   const rY=shopBuilding(-60,-238,10,9,'IMMOBILIEN');
   addInt(-60,-240,4.5,'IMMOBILIEN — E: Häuser kaufen',()=>openShop('estate'));
   const hosp=addBuilding(-40,-300,26,18,14,concreteMat);
@@ -600,6 +606,36 @@ function marketStand(x,z,ry){
   for(const s of[-1,1]){box(46,.9,.3,fenceMat,40,lotY+.6,-238+17*s,0);box(.3,.9,34,fenceMat,40+23*s,lotY+.6,-238,0);}
   addInt(40,-238,20,'FAHRZEUGHAUS — E: Kaufen',()=>openShop('dealer'));
 })();
+(function newShops(){
+ const defs=[
+  ['cafe','CAFÉ SONNE',0xc87a4a,-90,-40],
+  ['pharm','APOTHEKE',0x4ac87a,10,-90],
+  ['elec','ELEKTRO-LADEN',0x4a6ac8,-120,-60],
+  ['pawns','PFANDLEIHE',0xc8a24a,-40,-120],
+  ['casino','CASINO ROYAL',0xc84a8a,-140,60]
+ ];
+ for(const[kind,label,col,bx,bz]of defs){
+  let x=bx,z=bz;
+  for(let i=0;i<40;i++){if(!nearRoad(x,z,13))break;x+=7;}
+  const y=groundY(x,z);
+  addBuilding(x,z,11,9,5.5,new THREE.MeshLambertMaterial({color:col}),y);
+  box(9,1.1,.4,new THREE.MeshLambertMaterial({color:0x2a2a30}),x,y+2.4,z-4.7,0);
+  box(8,.7,.1,new THREE.MeshLambertMaterial({color:0xf0e6c8}),x,y+3.2,z-4.7,0);
+  addInt(x,z-5.5,4.5,label+' — E: '+({cafe:'Speisekarte',pharm:'Sortiment',elec:'Angebote',pawns:'Handeln',casino:'Spielen'})[kind],()=>openShop(kind));
+  if(kind==='cafe')addInt(x+3,z-5.5,3.2,'AUSRAUBEN — E: Kasse leeren (POLIZEI!)',()=>startRobbery(x,z));
+  if(kind==='pharm')addInt(x+3,z-5.5,3.2,'AUSRAUBEN — E: Medikamente klauen (POLIZEI!)',()=>startRobbery(x,z));
+ }
+})();
+function startRobbery(x,z){
+ if(S.mission){toastMsg('Erst aktuellen Auftrag abschließen');return;}
+ heat=Math.max(heat,WTHRESH[3]);updateWantedFromHeat();
+ const take=randi(2,6)*100;
+ S.money+=take;
+ toastMsg('RAUB! +$'+take+' — FLÜCHTE, die Polizei kommt!',true);
+ radioT=2;
+ setMission({kind:'robbery',title:'FLÜCHTE!',desc:()=>'Verwick dich — Fahndung halten bis 0 Sterne, dann ist die Beute sicher',reward:'Beute behalten',
+  check(){if(S.wanted<=0){S.loot=(S.loot||0)+1;return'done';}return null;},dyn:true});
+}
 (function residential(){
   for(let i=0;i<34;i++){
     const x=rand(230,470),z=rand(-270,-20);
@@ -803,7 +839,7 @@ function updateCollectibles(dt){
  }
 }
 const P={pos:V3(-60,0,-260),vel:V3(),yaw:2.6,pitch:0,hp:100,armor:0,stam:100,crouch:false,onGround:false,inVehicle:null,dead:false,wpn:'pistol',ads:false,reloadT:0,fireT:0,recoil:0,recoilY:0,breath:1,sway:0};
-const S={money:750,xp:0,level:1,skillPts:0,skills:{},inv:{medkit:3,grenade:2,smoke:1},ownedWeapons:{pistol:true},ownedVehicles:[],houses:[],bunkerLooted:false,collectGot:[],stash2:false,stash3:false,wanted:0,wantedT:0,jail:0,quests:[],mission:null,missionStep:0,stats:{kills:0,headshots:0},ammo:{},version:3};
+const S={money:750,xp:0,level:1,skillPts:0,skills:{},inv:{medkit:3,grenade:2,smoke:1},ownedWeapons:{pistol:true},ownedVehicles:[],houses:[],bunkerLooted:false,collectGot:[],stash2:false,stash3:false,hasPhone:false,camo:false,wanted:0,wantedT:0,jail:0,quests:[],mission:null,missionStep:0,stats:{kills:0,headshots:0},ammo:{},version:3};
 const WPN={
  pistol:{name:'P92 PISTOLE',dmg:26,head:3,mag:12,rate:.26,spread:.011,recoil:.014,range:130,auto:false,kind:'pistol',price:0,ammoPrice:40},
  smg:{name:'MP-9 SMG',dmg:15,head:2.3,mag:32,rate:.085,spread:.03,recoil:.008,range:110,auto:true,kind:'smg',price:950,ammoPrice:120},
@@ -823,7 +859,7 @@ const maxHp=()=>100+25*skillVal('vital');
 const stamMax=()=>100*(1+.25*skillVal('fit'));
 const dmgMul=()=>1+.1*skillVal('gun');
 const recoilMul=()=>1-.2*skillVal('gun');
-const stealthMul=()=>1-.35*skillVal('stealth');
+const stealthMul=()=>1-.35*skillVal('stealth')-(S.camo?.2:0);
 const priceMul=()=>1-.1*skillVal('trade');
 function addXP(n){S.xp+=Math.round(n);let need=S.level*400;while(S.xp>=need){S.xp-=need;S.level++;S.skillPts+=2;toastMsg('LEVEL '+S.level+'! +2 Skillpunkte [K]');tone(660,.15,.25);tone(990,.2,.25);need=S.level*400;}}
 function addMoney(n){S.money+=n;}
@@ -1216,7 +1252,10 @@ addEventListener('mouseup',e=>{
 });
 addEventListener('contextmenu',e=>e.preventDefault());
 function useMedkit(){
- if(S.inv.medkit<=0){toastMsg('Keine Medkits');return;}
+ if(S.inv.medkit<=0){
+  if(S.hasPhone&&S.money>=80&&P.hp<maxHp()){S.money-=80;P.hp=maxHp();toastMsg('Notruf! Sanitäter kam — voll geheilt ($80)');tone(520,.2,.2);tone(780,.25,.2);return;}
+  toastMsg('Keine Medkits');return;
+ }
  if(P.hp>=maxHp()){toastMsg('Vollständig gesund');return;}
  S.inv.medkit--;P.hp=Math.min(maxHp(),P.hp+55);
  toastMsg('+55 HP');tone(520,.2,.2);tone(780,.25,.2);
@@ -1302,7 +1341,8 @@ const VCFG={
 const wheelG=new THREE.CylinderGeometry(.38,.38,.3,10),wheelM=new THREE.MeshLambertMaterial({color:0x14161a});
 function buildVehicleMesh(type,cfg){
  const g=new THREE.Group();
- const bodyM=new THREE.MeshLambertMaterial({color:cfg.color});
+ const col=(cfg.cop||cfg.mil)?cfg.color:Math.random()<.7?new THREE.Color().setHSL(Math.random(),rand(.25,.6),rand(.3,.55)).getHex():cfg.color;
+ const bodyM=new THREE.MeshLambertMaterial({color:col});
  const glassM=new THREE.MeshLambertMaterial({color:0x9fc4d8,transparent:true,opacity:.75});
  if(type==='tank'){
   const hull=box(cfg.w,cfg.h,cfg.l,bodyM,0,cfg.h/2+.5,0);g.add(hull);
@@ -1637,7 +1677,7 @@ function spawnParkedCars(){
  }
 }
 const skinTones=[0xd9a684,0xc78e63,0x9c6b44,0x7c5233,0xe8c39c];
-const civCols=[0x5a6a8a,0x7a5a4a,0x4a6a52,0x8a7a3a,0x6a4a6a,0x3e5e6e];
+const civCols=[0x5a6a8a,0x7a5a4a,0x4a6a52,0x8a7a3a,0x6a4a6a,0x3e5e6e,0x8a4a4a,0x4a7a6a,0x9a8a5a,0x5a4a7a,0x7a6a3a,0x3a6a7a];
 function makeHuman(kind){
  const g=new THREE.Group();
  const skin=new THREE.MeshLambertMaterial({color:skinTones[randi(0,4)]});
@@ -2034,8 +2074,8 @@ function spawnInitialHumans(){
 function civilianTopUp(){
  let near=0;
  for(const h of humans)if(h.kind==='civ'&&!h.dead&&d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<320)near++;
- if(near>=22)return;
- for(let i=near;i<22;i++){
+ if(near>=26)return;
+ for(let i=near;i<26;i++){
   const rp=roadPolys[randi(0,roadPolys.length-1)];
   const k=randi(2,rp.pts.length-3);
   const p=rp.pts[k];
@@ -2417,6 +2457,37 @@ function handleMenuAction(fn,args){
   }
   case 'job':startJob(args[0]);break;
   case 'refuel':doRefuel();break;
+  case 'meal':{
+   if(!spendMoney(25)){toastMsg('Nicht genug Geld');return;}
+   P.hp=Math.min(maxHp(),P.hp+30);P.stam=stamMax();toastMsg('Lecker! +30 HP');closeMenu();break;
+  }
+  case 'coffee':{
+   if(!spendMoney(8)){toastMsg('Nicht genug Geld');return;}
+   P.stam=stamMax();toastMsg('Wach! Ausdauer voll');break;
+  }
+  case 'adren':{
+   if(!spendMoney(150)){toastMsg('Nicht genug Geld');return;}
+   P.adrenT=worldT+12;toastMsg('Adrenalin! 12s Laufboost',true);closeMenu();break;
+  }
+  case 'phone':{
+   if(!spendMoney(400)){toastMsg('Nicht genug Geld');return;}
+   S.hasPhone=true;toastMsg('Handy gekauft — H: Notruf-Heilung überall ($80)');break;
+  }
+  case 'camo':{
+   if(!spendMoney(600)){toastMsg('Nicht genug Geld');return;}
+   S.camo=true;toastMsg('Tarnanzug — du wirst schwerer entdeckt');break;
+  }
+  case 'usedPistol':{
+   if(!spendMoney(400)){toastMsg('Nicht genug Geld');return;}
+   giveWeapon('pistol');break;
+  }
+  case 'gamble':{
+   const bet=args[0]?+args[0]:100;
+   if(!spendMoney(bet)){toastMsg('Nicht genug Geld');return;}
+   if(Math.random()<.48){S.money+=bet*2;toastMsg('GEWONNEN! +$'+bet,true);tone(880,.2,.3);tone(1320,.3,.3);}
+   else toastMsg('Verloren... -$'+bet);
+   break;
+  }
   case 'heal':{
    if(!spendMoney(100)){toastMsg('Nicht genug Geld');return;}
    P.hp=maxHp();P.armor=Math.max(P.armor,50);toastMsg('Behandelt');closeMenu();break;
@@ -2485,6 +2556,33 @@ function openShop(kind){
   html+='DORFLADEN</h3>';
   html+='<div class="row"><span>2x Medkit</span><button data-a="buyItem:medkit">$120</button></div>';
   html+='<div class="row"><span>Spritschluck — Fahrzeug tanken</span><button data-a="refuel">$50</button></div>';
+ }
+ if(kind==='cafe'){
+  html+='CAFÉ SONNE</h3>';
+  html+='<div class="row"><span>Tagesmenü — +30 HP & volle Ausdauer</span><button data-a="meal">$25</button></div>';
+  html+='<div class="row"><span>Kaffee — +25 Ausdauer</span><button data-a="coffee">$8</button></div>';
+ }
+ if(kind==='pharm'){
+  html+='APOTHEKE</h3>';
+  html+='<div class="row"><span>Medkit</span><button data-a="buyItem:medkit">$60</button></div>';
+  html+='<div class="row"><span>Adrenalin-Spritze — 12s Laufboost</span><button data-a="adren">$150</button></div>';
+ }
+ if(kind==='elec'){
+  html+='ELEKTRO-LADEN</h3>';
+  if(S.hasPhone)html+='<div class="row"><span>Handy ✓ — H heilt dich überall ($80 Notruf)</span></div>';
+  else html+='<div class="row"><span>Handy — Notruf-Heilung überall (H)</span><button data-a="phone">$400</button></div>';
+  html+='<div class="row"><span>Tarnanzug — NPCs entdecken dich schlechter</span><button data-a="camo"'+(S.camo?' disabled':'')+'>'+'$600</button></div>';
+ }
+ if(kind==='pawns'){
+  html+='PFANDLEIHE</h3>';
+  html+='<div class="row"><span>Beute verkaufen ('+(S.loot||0)+')</span><button data-a="sellLoot:'+(S.loot||0)+'">VERKAUFEN</button></div>';
+  html+='<div class="row"><span>Gebrauchte Pistole</span><button data-a="usedPistol">$400</button></div>';
+  html+='<div class="row"><span>Medkit (Restposten)</span><button data-a="buyItem:medkit">$70</button></div>';
+ }
+ if(kind==='casino'){
+  html+='CASINO ROYAL</h3>';
+  html+='<div class="row"><span>Black Jack — Einsatz $100 (48% Gewinn)</span><button data-a="gamble">$100</button></div>';
+  html+='<div class="row"><span>High Roller — Einsatz $500</span><button data-a="gamble:500">$500</button></div>';
  }
  html+='<div class="row"><span></span><button data-a="close">SCHLIESSEN</button></div>';
  openMenu(html);
@@ -2648,9 +2746,9 @@ function startSoldierJob(){
 }
 function finishMission(){
  const m=S.mission;
- const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,mech:240,medic:260,rob:1500,dyn:250,main1:200,main2:350,main3:600,main4:1200};
- const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,mech:70,medic:80,rob:150,heist:400,strike:250,dyn:70,main1:60,main2:100,main3:180,main4:350};
- let cash=pay[m.kind]||200;
+ const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,mech:240,medic:260,rob:1500,robbery:0,dyn:250,main1:200,main2:350,main3:600,main4:1200};
+ const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,mech:70,medic:80,rob:150,robbery:120,heist:400,strike:250,dyn:70,main1:60,main2:100,main3:180,main4:350};
+ let cash=pay[m.kind]!==undefined?pay[m.kind]:200;
  if(m.kind==='strike')cash=400+m.wave*200;
  if(m.kind==='heist')cash=0;
  addMoney(cash);addXP(xp[m.kind]||80);
@@ -3154,6 +3252,11 @@ function updatePlayer(dt){
    engineOsc.frequency.value=40+Math.abs(v.speed)*4+(v.type==='heli'?30:0);
    engineGain.gain.value=v.fuel>0?.12+Math.abs(v.throttle)*.1:.03;
   }
+  P.carRadioT=(P.carRadioT||0)-dt;
+  if(P.carRadioT<=0){
+   P.carRadioT=rand(6,11);
+   if(v.fuel>0){const base=randi(200,440);tone(base,.16,.045);setTimeout(()=>tone(base*1.25,.16,.04),180);setTimeout(()=>tone(base*1.5,.2,.04),380);}
+  }
   return;
  }
  if(menuOpen)return;
@@ -3174,7 +3277,7 @@ function updatePlayer(dt){
  if(!keys.KeyC)P.crouchHeld=false;
  if(P.crouch&&P.stam<stamMax()*.2)P.crouch=false;
  if(P.hp<maxHp()&&worldT-(P.lastDmg||0)>8&&!P.dead)P.hp=Math.min(maxHp(),P.hp+2.5*dt);
- const spd=inWater?2.2:P.crouch?2.2:sprint?7.6:4.4;
+ const spd=(inWater?2.2:P.crouch?2.2:sprint?7.6:4.4)*(worldT<(P.adrenT||0)?1.3:1);
  P.vel.x=lerp(P.vel.x,mx*spd,dt*10);
  P.vel.z=lerp(P.vel.z,mz*spd,dt*10);
  if(keys.Space&&P.onGround&&!inWater){P.vel.y=5.6;P.onGround=false;tone(180,.08,.08);}

@@ -16,7 +16,9 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
 - **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht; Gangs überfallen Zivilisten, kämpfen gegen Armee um Kontrollpunkte
 - **Polizei:** 1–5 Sterne (Heat-System), Streifenwagen, Straßensperren ab 3★, Polizeihubschrauber ab 4★, SWAT ab 5★, Verhaftung → Gefängnis, Absitzen oder Strafe zahlen (Polizeistation), Abklingen beim Verstecken
-- **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenasyl
+- **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenhaus
+- **Neue Läden:** Café (Essen/Kaffee), Apotheke (Medkits, Adrenalin-Laufboost), Elektro (Handy → Notruf-Heilung überall, Tarnanzug), Pfandleihe (Beute verkaufen, Gebrauchtware), Casino (Black Jack)
+- **Läden ausrauben:** Kasse an Waffenladen/Café/Apotheke leeren → sofort 3 Sterne, Polizei rückt an, FLÜCHTE bis die Fahndung erlischt — dann ist die Beute sicher
 - **Jobs (J):** Taxifahrer, Lieferfahrer, Busfahrer, Militärkontrakt, Pilot, **Mechaniker** (Pannendienst), **Sanitäter** (Notfallrettung), **Kriminell** (Geldtransporter abfangen)
 - **STRIKE-Modus (aus OPEN STRIKE):** Miliz-Camp im Osten — Wellen-basierte Camp-Räumungen (Welle 1–8, steigende Gegnerzahl & Belohnung), Patrouillen-KI, Munitionskisten vor Ort, Rex deckt dich
 - **Verbrechen:** **Banküberfall** (Alarm, 4 Sterne, $3000, Flucht zum Bunker), Geldtransport-Raub, Schwarzmarkt-Beuteverkauf, Autodiebstahl
@@ -27,7 +29,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **Battlefield:** 3 Kontrollpunkte (Flagge + Ring), Armee- und Gang-Verstärkung, Rückeroberung, Belohnungen
 - **Hund:** Rex folgt dir, F befiehlt Angriff/Zurück
 - **UI:** Minimap, große Karte (M), Kompass, HP/Ausdauer/Weste, Munition, Geld, XP/Level, Skills (K), Fahndungssterne, Uhrzeit/Wetter, Auftragslog (TAB), Fahrzeuginfos
-- **Welt:** Tag-Nacht-Zyklus, Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne, Straßenlaternen
+- **Welt:** Tag-Nacht-Zyklus, Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne, Straßenlaternen, beleuchtete Hochhausfenster, Dach-Klimaanlagen, Fahrzeug-Skins (zufällige Lackierungen), mehr Zivilisten-Farben, Radio in Fahrzeugen
 - **Speichern:** F5 speichern, F9 laden (localStorage, inkl. Sammlerstücke & Funde)
 - **Komfort:** Regeneration außerhalb von Kämpfen, C zum Ducken umschalten, Hinweis-Toasts beim Start
 
