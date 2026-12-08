@@ -1295,7 +1295,7 @@ function updatePuddles(dt){
  if(pudT<=0&&puddles.length<26){
   pudT=rand(.4,1.2);
   const x=P.pos.x+rand(-70,70),z=P.pos.z+rand(-70,70),gy=groundY(x,z);
-  if(gy>.4&&gy<20&&nearRoad(x,z,14)){
+  if(gy>=.26&&gy<24&&nearRoad(x,z,14)){
    const m=new THREE.Mesh(pudGeo,new THREE.MeshStandardMaterial({color:0x2a3844,roughness:.12,metalness:.65,transparent:true,opacity:.2}));
    const sc2=rand(1.2,3.2);m.scale.set(sc2,sc2*.7,1);
    m.rotation.x=-Math.PI/2;m.rotation.z=rand(0,6.28);
@@ -2325,7 +2325,8 @@ class Human{
   this.anim(dt,true);
  }
  shootAt(target){
-  const cfg=HCFG[this.kind];
+  const base=HCFG[this.kind];
+  const cfg=this.range?{range:this.range,dmg:this.dmg||base.dmg,rate:base.rate,wep:base.wep}:base;
   const tp=target==='P'?P.pos.clone().add(V3(0,1.2,0)):target.pos.clone().add(V3(0,1.2,0));
   const o=this.pos.clone().add(V3(0,1.5,0));
   const d=tp.clone().sub(o).normalize();
@@ -2510,7 +2511,8 @@ function updateTraffic(dt){
   toastMsg('Militärkonvoi auf der Autobahn gesichtet',true);
  }
 }
-let cpWar=false,armyTick=0;
+let cpWar=false,armyTick=0,artyT=35,taxT=45,snipersInit=false,artyHits=0;
+const artyJobs=[];
 function updateCP(dt){
  cpWar=cps.some(c=>c.owner!=='army');
  armyTick-=dt;
@@ -2525,11 +2527,11 @@ function updateCP(dt){
   }
   if(!P.dead&&d2(P.pos.x,P.pos.z,cp.x,cp.z)<26)pl=1;
   const total=army+gang+pl;
+  cp.contested=total>0&&army>0;
   if(total>0){
    if(pl>=army&&pl+gang>army||gang>army&&gang>=pl){
     if(cp.owner!=='gang'&&cp.owner!=='player'||army>0){
      cp.prog+=dt*(gang+pl)*4;
-     cp.contested=army>0;
     }
     if(cp.prog>=100){
      cp.prog=0;
@@ -2554,6 +2556,44 @@ function updateCP(dt){
    }
   }
   if(cp.flag)cp.flag.position.y=groundY(cp.x,cp.z)+7+Math.sin(worldT*.8)*.3;
+ }
+ if(cpWar){
+  artyT-=dt;
+  if(artyT<=0){
+   artyT=rand(35,55);
+   const tgt=cps.find(c=>c.owner!=='army');
+   if(tgt){
+    toastMsg('ARTILLERIE: Feuer auf '+tgt.name+' angefordert \u2014 Deckung suchen!',true);
+    for(let i=0;i<6;i++)artyJobs.push({t:2.5+i*.9,x:tgt.x+rand(-22,22),z:tgt.z+rand(-22,22)});
+   }
+  }
+ }
+ for(let i=artyJobs.length-1;i>=0;i--){
+  const aj=artyJobs[i];aj.t-=dt;
+  if(aj.t<=0){artyJobs.splice(i,1);artyHits++;explosion(V3(aj.x,groundY(aj.x,aj.z)+.5,aj.z),9,110,false);}
+ }
+ taxT-=dt;
+ if(taxT<=0){
+  taxT=45;
+  const mine=cps.filter(c=>c.owner==='player').length;
+  if(mine>0){const inc=mine*90;S.money+=inc;toastMsg('SCHUTZGELD: +$'+inc+' von '+mine+' Kontrollpunkt(en)');}
+ }
+ if(!snipersInit){
+  snipersInit=true;
+  let placedSn=0;
+  for(const cp of cps){
+   if(placedSn>=5)break;
+   const sg=new Human('soldier',cp.x+rand(-14,14),cp.z+rand(-14,14));
+   sg.range=175;sg.dmg=26;sg.hp=sg.maxHp=130;sg.vision=145;sg.patrol=[[cp.x,cp.z]];sg.homeBase=[cp.x,cp.z];
+   placedSn++;
+  }
+  const bg2=poi.baseG;
+  if(bg2){
+   for(let i=0;i<2;i++){
+    const sg=new Human('soldier',bg2[0]+rand(-30,30),bg2[1]+rand(-30,30));
+    sg.range=175;sg.dmg=26;sg.hp=sg.maxHp=130;sg.vision=150;sg.homeBase=[bg2[0],bg2[1]];
+   }
+  }
  }
  if(armyTick<=0){
   armyTick=18;
@@ -3312,6 +3352,7 @@ function openShop(kind){
   html+='<div class="row"><span>Engel der Straße — Pannenhilfe</span><button data-a="job:engel">STARTEN</button></div>';
   html+='<div class="row"><span>Angler \u2014 Angelstellen besuchen</span><button data-a="job:angeln">STARTEN</button></div>';
   html+='<div class="row"><span>Fotograf \u2014 Wahrzeichen ablichten</span><button data-a="job:fotograf">STARTEN</button></div>';
+  html+='<div class="row"><span>Kopfgeldj\u00e4ger \u2014 Bandencher jagen</span><button data-a="job:kopfgeld">STARTEN</button></div>';
  }
  if(kind==='bakery'){
   html+='BÄCKEREI KRUME</h3>';
@@ -3513,6 +3554,18 @@ function startJob(kind){
    check(){const s=spots[this.ci];if(!s)return null;if(d2(P.pos.x,P.pos.z,s.x,s.z)<18){this.ci++;clickSfx(1100,.25);toastMsg('Foto im Kasten: '+s.name+' ('+this.ci+'/3)');if(this.ci>=3)return'done';}return null;}});
   toastMsg('Fotografjob: 3 Wahrzeichen ablichten',true);
  }
+  if(kind==='kopfgeld'){
+   const rp=roadPolys[randi(0,roadPolys.length-1)];
+   const k=randi(4,rp.pts.length-5);
+   const p=rp.pts[k];
+   const t=new Human('gang',p[0],p[1]);
+   t.hp=t.maxHp=160;t.range=90;t.dmg=12;t.grudge=true;
+   for(let i=0;i<2;i++){const e=new Human('gang',p[0]+rand(-5,5),p[1]+rand(-5,5));e.range=70;e.dmg=10;}
+   setMission({kind:'kopfgeld',title:'KOPFGELD: Bandenchef ausschalten',desc:()=>'Der Chef wird von 2 Bewachern gesch\u00fctzt \u2014 Kopfgeld: $800',reward:'$800 + XP',
+    marker:()=>t.dead?null:{x:t.pos.x,z:t.pos.z,col:'#e8a020'},
+    check(){if(t.dead){S.money+=800;addXP(150);toastMsg('Kopfgeld kassiert: +$800',true);return'done';}return null;},dyn:true});
+   toastMsg('KOPFGELD: Bandenchef markiert \u2014 er erwartet dich',true);
+  }
  if(kind==='taxi'){
   const p=roadPts[randi(0,roadPts.length-1)];
   setMission({kind:'taxi',title:'TAXI: Fahrgast abholen',desc:()=>'Fahrgast auflesen (gelber Marker)',reward:'$180 + XP',

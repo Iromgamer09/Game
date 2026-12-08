@@ -228,3 +228,25 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 - `node --check`: SYNTAX_OK
 - Harness: `DECALS holes>0 skids>0`, `PUDDLES n>0`, `LANDMARKS fish=6 foto=4 anim=9`, `INTERIORS bld=20 gold=12`, `PURSUIT_CAR lights=OK`, `ROTOR/TANK_ARMOR/WRECK_CLEANUP/WHEEL_STEER/BEACH_DAMAGE OK`, `SIM_OK`, `NO_ERRORS`
 - Hunt: `EVADED=true`, Reaktions-Spektrum flee/film/call/hide/panic, `NO_ERRORS`
+
+## Update 7 — Artillerie, Scharfschützen, Kopfgeldjäger, Territorien
+
+### Battlefield: Artillerie & Kontrollpunkte
+- **Artillerieschläge:** Solange der Krieg um Kontrollpunkte läuft, fordert die Armee alle ~35–55 s Artillerie auf verlorene Punkte an — 6 Geschosse mit Vorwarnung (Deckung suchen!), Flächenschaden auf alles im Radius
+- **Kontrollpunkt-Bugfix:** „contested“-Status wurde nie zurückgesetzt, wenn die Armee sich zurückzog — jetzt korrekt pro Frame
+- Bestehend: Eroberung, Gegenangriffe, Armeeverstärkung, Flaggen-Animation
+
+### Kriminalität: Territorien-Einnahmen
+- **Schutzgeld:** Gehaltene Kontrollpunkte zahlen alle 45 s $90 je Punkt an den Spieler — Eroberung lohnt sich langfristig
+
+### WARDOGS: Scharfschützen
+- **Feindliche Scharfschützen** (7 Stück): Soldaten mit 175 m Reichweite und 145–150 m Sicht sichern Kontrollpunkte und die Militärbasis — große Distanzen sind jetzt tödlich, Deckung ist Pflicht
+- **Per-Soldat-Kampfwerte:** shootAt nutzt jetzt individuelle Reichweite/Schaden pro Einheit (Grundlage für weitere Elite-Typen)
+
+### Neuer Job: Kopfgeldjäger
+- **Kopfgeld-Mission** (wiederholbar): Bandenchef mit 2 Bewachern an zufälliger Straßenposition — $800 + 150 XP, Marker verfolgt den Chef live
+
+### Verifikation
+- `node --check`: SYNTAX_OK
+- Harness: `SNIPERS n=5`, `ARTY hits=6`, `KOPFGELD mission=kopfgeld`, `PUDDLES n>0`, `DECALS>0`, alle Fahrzeug-/Fahndungs-Checks weiter grün, `SIM_OK`, `NO_ERRORS`
+- Hunt: `EVADED=true`, `NO_ERRORS`
