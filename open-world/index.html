@@ -2106,15 +2106,15 @@ class Human{
   if(this.fearT>0){
    this.fearT-=dt;
    if(this.fearT<=0){
-    if(this.kind==='civ'&&this.react&&this.react!=='hide'&&this.react!=='panic'&&!this.grudge){this.grudge=true;this.callT=2;this.witnessSev=this.witnessSev||2;}
+    if(this.kind==='civ'&&this.react&&this.react!=='hide'&&this.react!=='panic'&&!this.grudge&&!this.reported){this.grudge=true;this.callT=2;this.witnessSev=this.witnessSev||2;this.blameP=this.fearSrcP===true;}
     this.react=null;
    }
   }
   if(this.callT>0){
    this.callT-=dt;
    if(this.callT<=0){
-    crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+(this.callReason||'Zeuge'));
-    this.callT=0;
+    crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+(this.callReason||'Zeuge'),this.blameP!==false);
+    this.callT=0;this.reported=true;
    }
   }
   if(this.kind==='medic'){
@@ -2130,7 +2130,7 @@ class Human{
    let cv=null;
    for(const h of humans){if(h!==this&&!h.dead&&h.kind==='civ'&&d2(h.pos.x,h.pos.z,this.pos.x,this.pos.z)<15){cv=h;break;}}
    if(cv){
-    cv.fearT=8;cv.danger={x:this.pos.x,z:this.pos.z};cv.state='flee';
+    cv.fearT=8;cv.danger={x:this.pos.x,z:this.pos.z};cv.state='flee';cv.fearSrcP=false;cv.reported=false;cv.grudge=false;
     if(pd<6400)toastMsg('Raubüberfall auf Zivilist!',true);
    }
   }
@@ -2151,17 +2151,17 @@ class Human{
    if(this.react==='flee'){
     this.state='flee';
     this.move(dt,this.pos.x+dx/L*12,this.pos.z+dz/L*12,this.speed*1.8);
-    if(pd<45&&this.callT<=0&&!this.grudge&&Math.random()<dt*.5){this.callT=3;this.witnessSev=2;this.callReason='Zeuge';}
+    if(pd<45&&this.callT<=0&&!this.grudge&&!this.reported&&Math.random()<dt*.5){this.callT=3;this.witnessSev=2;this.callReason='Zeuge';this.blameP=this.fearSrcP===true;}
    }else if(this.react==='call'){
     this.state='idle';
     this.move(dt,this.pos.x+dx/L*4,this.pos.z+dz/L*4,this.speed*1.1);
-    if(this.callT<=0&&!this.grudge){this.callT=1.6;this.witnessSev=2;this.callReason='Notruf';}
+    if(this.callT<=0&&!this.grudge&&!this.reported){this.callT=1.6;this.witnessSev=2;this.callReason='Notruf';this.blameP=this.fearSrcP===true;}
    }else if(this.react==='film'){
     this.state='idle';
     this.reactT-=dt;
-    if(this.reactT<=0&&!this.grudge){
-     this.grudge=true;this.callT=1.5;this.witnessSev=2;this.callReason='Handyvideo';
-     crimeEvent(this.pos.x,this.pos.z,1,'Handyvideo im Umlauf');
+    if(this.reactT<=0&&!this.grudge&&!this.reported){
+     this.grudge=true;this.callT=1.5;this.witnessSev=2;this.callReason='Handyvideo';this.blameP=this.fearSrcP===true;
+     crimeEvent(this.pos.x,this.pos.z,1,'Handyvideo im Umlauf',this.blameP);
      this.react='flee';
     }
    }else if(this.react==='help'){
@@ -2454,13 +2454,14 @@ function damageHuman(h,dmg,head,dir,fromPlayer){
  h.hp-=dmg;
  spark(h.pos.clone().add(V3(0,head?1.6:1.1,0)),3,0xaa2222);
  if(h.faction==='civ'){
-  h.fearT=Math.max(h.fearT||0,rand(8,14));h.danger={x:P.pos.x,z:P.pos.z};
-  h.grudge=true;
-  if(h.callT<=0){h.callT=rand(1.5,3);h.witnessSev=2;h.callReason='Angriff';}
+  h.fearT=Math.max(h.fearT||0,rand(8,14));h.danger=fromPlayer?{x:P.pos.x,z:P.pos.z}:{x:h.pos.x,z:h.pos.z};
+  h.grudge=!!fromPlayer;h.fearSrcP=!!fromPlayer;
+  if(h.callT<=0){h.callT=rand(1.5,3);h.witnessSev=2;h.callReason='Angriff';h.blameP=!!fromPlayer;h.reported=false;}
   for(const o of humans){
    if(o.faction==='civ'&&!o.dead&&d2(o.pos.x,o.pos.z,h.pos.x,h.pos.z)<25){
-    o.fearT=Math.max(o.fearT||0,9);o.danger={x:P.pos.x,z:P.pos.z};
-    if(o.callT<=0){o.callT=rand(2,4);o.witnessSev=1;o.callReason='Zeuge';}
+    o.fearT=Math.max(o.fearT||0,9);o.danger=fromPlayer?{x:P.pos.x,z:P.pos.z}:{x:h.pos.x,z:h.pos.z};
+    o.fearSrcP=!!fromPlayer;
+    if(o.callT<=0){o.callT=rand(2,4);o.witnessSev=1;o.callReason='Zeuge';o.blameP=!!fromPlayer;o.reported=false;}
    }
   }
  }else{
@@ -2667,7 +2668,8 @@ function updateHumans(dt){
 let heat=0,crimePos=null;
 const WTHRESH=[0,3,8,15,24,34];
 let menuOpen=false;
-function crimeEvent(x,z,sev,reason){
+function crimeEvent(x,z,sev,reason,blame){
+ if(blame===undefined)blame=true;
  let wit=0,copWit=0;
  for(const h of humans){
   if(h.dead)continue;
@@ -2677,6 +2679,15 @@ function crimeEvent(x,z,sev,reason){
    wit++;if(isCop)copWit++;
    if(h.kind==='civ'&&h.fearT<=0){h.fearT=rand(7,12);h.danger={x,z};}
   }
+ }
+ if(blame===false){
+  let dsp=0;
+  for(const h of humans){
+   if(h.dead||h.faction!=='cop'||h.state==='combat')continue;
+   if(d2(h.pos.x,h.pos.z,x,z)<260){h.lastSeen={x,z};h.state='combat';h.searchT=8;dsp++;}
+  }
+  if(dsp&&d2(P.pos.x,P.pos.z,x,z)<150)toastMsg('EINSATZ: Streifen untersuchen '+reason+' in der Nähe');
+  return;
  }
  if(!wit){
   if(Math.random()<.3){

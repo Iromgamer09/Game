@@ -322,3 +322,23 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 
 ### Verifikation
 - `node --check` SYNTAX_OK · Harness `NO_ERRORS` (alle W10-Tests OK) · Hunt `NO_ERRORS` (`EVADED=true`, CONTROLS ALL_OK) · Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)
+
+## Hotfix 10.1 — „Ich mache nichts und plötzlich 5 Sterne“ (Täter-Attribution)
+
+### Root Cause
+Fremdtaten wurden dem Spieler angelastet: Bei einem Gang-\u00dcberfall floh das Opfer, rief im Rundenlauf die Polizei, und `crimeEvent` erhöhte **Spieler-Heat**, setzte das Suchgebiet an den Spieler und merkte sich sogar sein Fahrzeug. Zusätzlich setzte `damageHuman` bei **jeder** Zivilisten-Verletzung (auch durch Banden-NPCs) `danger=Spielerposition` + `grudge`, und Flucht-/Film-Reaktionen bewaffneten Notrufe endlos neu — Heat stapelte sich beim Idle-Spieler bis 5 Sterne.
+
+### Fix
+- **Täter-Attribution über die ganze Kette:** `damageHuman` merkt sich `fearSrcP` (Spieler Täter ja/nein); Angst, Groll und Notruf-Beschuldigung (`blameP`) gelten nur noch bei Spieler-Taten — bei NPC-Taten fliehen Zivilisten von der Tatort-Position statt vom Spieler
+- **`crimeEvent(x,z,sev,reason,blame)`:** Fremd-Meldungen (blame=false) erzeugen keinen Heat, keine Fahrzeugerkennung, kein Suchgebiet gegen den Spieler — stattdessen fahren Streifen zur gemeldeten Tatstelle (Welt lebt weiter, Polizei reagiert)
+- **Ein-Notruf-pro-Vorfall:** `reported`-Flag verhindert Endlos-Kaskaden; neues Flag nur noch bei neuer Tat
+- Gang-\u00dcberfälle markieren Opfer explizit als Spieler-unbeteiligt
+
+### Neue Harness-Tests
+- `FOREIGN` — Fremdanzeige (sev 6): heat=0, wanted=0 ✓
+- `OWN` — eigene Tat: Fahndung entsteht ✓
+- `CALLFOREIGN` — Zeugen-Notruf einer NPC-Tat: kein Heat ✓
+- `CALLPLAYER` — Zeugen-Notruf einer Spieler-Tat: Heat steigt ✓
+
+### Verifikation
+Harness `NO_ERRORS` (alle W10/W10X-Tests OK) \u00b7 Hunt `NO_ERRORS` (`EVADED=true`) \u00b7 Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)
