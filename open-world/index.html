@@ -246,10 +246,11 @@ function updateSky(dt){
   scene.background=skyCol;
   scene.fog.color.copy(skyCol);
   skyDome.position.copy(camera.position);
+  const skyAng=((h-6)/12)*Math.PI;
   const su=skyDome.material.uniforms;
   su.top.value.copy(skyCol).multiplyScalar(.62);
   su.bot.value.copy(skyCol).lerp(new THREE.Color(0xffffff),.28);
-  su.sunDir.value.set(Math.cos(ang),Math.max(Math.sin(ang),.03),.4).normalize();
+  su.sunDir.value.set(Math.cos(skyAng),Math.max(Math.sin(skyAng),.03),.4).normalize();
   su.sunCol.value.set(0xfff1d6).lerp(new THREE.Color(0xff8a4a),duskF);
   su.sunI.value=dayF*.85+duskF*.5+.04;
   moon.position.set(P.pos.x-900,760,P.pos.z-600);
