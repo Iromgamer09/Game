@@ -48,4 +48,4 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 | F5 / F9 | Speichern / Laden |
 
 ## Technik
-Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit Schatten (2048), InstancedMesh für Bäume/Laternen, WebAudio-synthetisierte Sounds, Höhefeld-Terrain (180×180) mit Brücken-/Tunnel-Overrides, AABB-Kollision, raycast-basierte Ballistik.
+Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Mapping**, Himmelskuppel-Shader (Farbverlauf + Sonnenglühen), ziehende Wolken, Mond, Sterne, Schatten (2048), Terrain-Noise-Textur, animiertes Wasser, InstancedMesh für Bäume/Laternen, WebAudio-synthetisierte Sounds, Höhefeld-Terrain (180×180) mit Brücken-/Tunnel-Overrides, AABB-Kollision, raycast-basierte Ballistik.
