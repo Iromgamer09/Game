@@ -166,3 +166,39 @@ Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Ma
 
 ### Polizeihubschrauber
 - **Nacht-Suchscheinwerfer:** echtes SpotLight + sichtbarer Lichtkegel, der den Spieler bzw. das Suchgebiet bei Nacht beleuchtet (Tag: aus), saubere Entsorgung bei Absturz/Abzug
+
+## Update 5 — Interieurs, Wahrzeichen, neue Jobs/Events/Shop-Artikel
+
+### Begehbare, eingerichtete Gebäude (Patch P)
+- **20 begehbare Gebäude** mit voll eingerichteten Interieurs: 6 Apartments (4 davon **kaufbar**, $6.000–$13.500), 4 Häuser, 3 Diners, 3 Büros, 2 Boutiquen, 1 Gym, 1 Bibliothek
+- **Möbel-System:** Betten, Tische, Stühle, Sofas, TVs, Küchenzeilen, Kühlschränke, Kleiderschränke, Regale, Lampen, Teppiche, Pflanzen, Fenster, Theken, Monitore, Schreibtische, Schaufensterpuppen, Boxsäcke, Hanteln
+- **Wohnungs-Kauf:** Buy-Interaktion, Eigentum wird gespeichert
+- **Schlaf-System:** Im eigenen Bett schlafen = 8 h Zeitraffer, volle HP, Spielspeicherung
+- **Private Kiste** pro Wohnung (Lagerplatz), Tresor-Raub in Büros (Verbrechen + Fahndung)
+- **12 Goldbarren** versteckt ($400 + 60 XP je Barren, Fund-Status wird gespeichert)
+- 10 Bewohner-NPCs in den Gebäuden, Klingel-Interaktionen an Wohnungen
+
+### Wahrzeichen & Welt-Props (Patch Q)
+- **2 Windmühlen** mit rotierendem Flügelkreuz, **Leuchtturm** mit rotierendem Lichtstrahl, **Kirche** mit täglichem Beten-Interaktion (+50 HP, 1×/Tag)
+- 6 Springbrunnen mit Partikeln + Münz-Wurf-Interaktion, 2 Spielplätze, 12 Picknick-Sets, 20 Zäune, 12 Briefkästen, 6 Getränkeautomaten, 8 Bänke mit Ausruhen-Interaktion, 70 instanzierte Büsche
+- **6 Angel-Stege** an Seen/Küste (begehbar via Höhen-Overrides) mit 6 Angelplätzen, 4 Foto-Spots
+
+### Neue Jobs (2)
+- **Angler:** Angelstellen besuchen (nutzt echte Steg-Positionen)
+- **Fotograf:** 3 Wahrzeichen ablichten
+
+### Neue Zufalls-Ereignisse (6)
+Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohmarkt mit 3 Ständen, Hundesport-Veranstaltung, Streik am Industriering, **Meteorschauer** (nachts)
+
+### Neue Shop-Artikel (8)
+- **Food (6):** Döner, Eis, Bier, Fischbrötchen, Waffel, Lassi — mit eigenen Effekten, im Café-Menü
+- **Ausrüstung (2):** Isolierflasche (180s schnellere Ausdauer-Regeneration), Stirnlampe (300s Nachtsicht)
+
+### Sonstiges
+- **4. Radiosender:** NEUE WELLE 101.3 (R-Taste zyklisch jetzt über 4 Sender)
+- Welt-Props-Manifest: ca. **900+** neue Objekte aus Update 5 (Interieurs + Wahrzeichen)
+
+### Verifikation
+- `node --check`: SYNTAX_OK
+- Harness: `INTERIORS bld=20 gold=12`, `LANDMARKS fish=6 foto=4 anim=9`, `PURSUIT_CAR lights=OK`, `ROTOR OK`, `TANK_ARMOR 35`, `WRECK_CLEANUP OK`, `WHEEL_STEER OK`, `BEACH_DAMAGE OK`, `SIM_OK`, `NO_ERRORS`
+- Hunt-Test (Fahndung): Zeugenreaktionen, Suchphase, Fahrzeugerkennung, Respray, TIER2/TIER5, EVADED=true, `NO_ERRORS`
