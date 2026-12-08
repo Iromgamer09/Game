@@ -202,3 +202,29 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 - `node --check`: SYNTAX_OK
 - Harness: `INTERIORS bld=20 gold=12`, `LANDMARKS fish=6 foto=4 anim=9`, `PURSUIT_CAR lights=OK`, `ROTOR OK`, `TANK_ARMOR 35`, `WRECK_CLEANUP OK`, `WHEEL_STEER OK`, `BEACH_DAMAGE OK`, `SIM_OK`, `NO_ERRORS`
 - Hunt-Test (Fahndung): Zeugenreaktionen, Suchphase, Fahrzeugerkennung, Respray, TIER2/TIER5, EVADED=true, `NO_ERRORS`
+
+## Update 6 — Grafikdetails, Ermittlungs-KI, neue Events
+
+### Grafik-Details (Kampfspuren & Wetter)
+- **Einschusslöcher:** dunkle Abzeichen an Trefferpunkten (Spieler- und NPC-Schüsse), 50er-Pool, verblassen nach ~15 s
+- **Reifenspuren:** dunkle Spurrillen beider Räder beim Handbrems-Drift, 90er-Pool, verblassen nach ~24 s
+- **Pfützen:** bei Regen/Gewitter/Hagel entstehen spiegelnde Pfützen auf Straßen (max. 26, nahe dem Spieler), trocknen nach Wetterumschwung langsam aus
+- **Glassplitter:** helle Glaspartikel bei Treffern auf Fahrzeugen (35 % Chance zusätzlich zu Funken)
+- **Partikel-Deckel:** Effekt-Puffer hart auf 170 begrenzt (älteste zuerst entfernt) — Schutz vor FPS-Einbrüchen bei Massenexplosionen
+
+### Polizei-Ermittlungen (Fahndung vertieft)
+- **Zeugen-Befragung:** Streifenwagen suchen in der Suchphase aktiv Zivilisten auf, die Verbrechen gefilmt/gemeldet haben; deren Erinnerung (Gefahrenort) fließt in das Suchgebiet ein, Ermittlungszeit verkürzt sich
+- **Dynamische Suchgebiet-Verengung:** ist das Fluchtfahrzeug bekannt (Personenbeschreibung aktiv), verengt sich das Suchgebiet alle ~9 s in Richtung des gesuchten Wagens mit Funkspruch
+- Bestehend: Zeugen filmen, Suchgebiet auf Karte, Heli kreist über Suchgebiet, Hausdurchsuchungen ab 4 Sternen
+
+### Welt & KI
+- **NPC-Fototourismus:** Zivilisten unternehmen ab und zu Ausflüge zu den Foto-Spots der Wahrzeichen und verweilen dort
+
+### Neue Zufalls-Ereignisse (2)
+- **Schmuggler-Razzia** (nachts, Hafen): Gangster liefern sich Feuergefecht mit der Polizei — die Kiste kann währenddessen geplündert werden ($550 + Medkit, einmalig, wird gespeichert)
+- **Militärkonvoi:** Jeep-Doppelpack mit Panzer fährt eine Straßenroute in Spieler-Nähe — Angriff auf eigene Gefahr
+
+### Verifikation
+- `node --check`: SYNTAX_OK
+- Harness: `DECALS holes>0 skids>0`, `PUDDLES n>0`, `LANDMARKS fish=6 foto=4 anim=9`, `INTERIORS bld=20 gold=12`, `PURSUIT_CAR lights=OK`, `ROTOR/TANK_ARMOR/WRECK_CLEANUP/WHEEL_STEER/BEACH_DAMAGE OK`, `SIM_OK`, `NO_ERRORS`
+- Hunt: `EVADED=true`, Reaktions-Spektrum flee/film/call/hide/panic, `NO_ERRORS`
