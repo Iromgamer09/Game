@@ -52,6 +52,46 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 | 1–9 | Waffe wählen |
 | TAB / K / J / M | Aufträge · Skills · Jobs · Karte |
 | F5 / F9 | Speichern / Laden |
+| P | Handy öffnen (im Elektroladen kaufen) |
+| F2 / F3 | Screenshot · FPS-Anzeige |
+| [ / ] | Minimap-Zoom |
 
 ## Technik
 Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Mapping**, Himmelskuppel-Shader (Farbverlauf + Sonnenglühen), ziehende Wolken, Mond, Sterne, Schatten (2048), Terrain-Noise-Textur, animiertes Wasser, InstancedMesh für Bäume/Laternen, WebAudio-synthetisierte Sounds, Höhefeld-Terrain (180×180) mit Brücken-/Tunnel-Overrides, AABB-Kollision, raycast-basierte Ballistik.
+
+## Update „Verbesser alles + 200 neue Dinge“
+
+**Items, Perks & Fahrzeuge**
+- 15 neue Essens-/Medizin-Artikel (Café, Apotheke, Dorfladen, Tankstelle) mit echten Effekten (HP, Ausdauer, Buffs)
+- 6 dauerhafte Schwarzmarkt-Perks: Powerbank (günstigere Handy-Heilung), GPS, Laser (weniger Hüftfeuer-Streuung), Erweiterte Magazine (+40 % Kapazität aller Waffen), HP-Munition (+15 % Schaden), Durchschlag-Munition (−15 % Streuung)
+- 6 neue Fahrzeuge: Pickup, Muscle Car, Firetruck, Rallye-Wagen, Traktor, Jetski — alle mit Physik, Kaufpreisen und Händlern
+- 2 neue Skills: **Fahrer** (−20 % Fahrzeugschaden) und **Dieb** (−15 % Fahndungs-Heat)
+- 3 Fahrzeug-Tuning-Upgrades in der Werkstatt: Panzerung (−30 % Schaden), **Nitro-Flaschen (Shift im Auto!)**, Reifen (mehr Grip)
+- Casino erweitert: Slots + Roulette, Mysteriöse Loot-Kiste
+
+**Sammlerstücke & Geheimnisse**
+- 24 goldene Sammelmünzen in der Welt verteilt ($150 + XP je Stück, **$2000 Bonus** für die komplette Sammlung)
+- 8 Geheimkisten mit zufälliger Beute (Geld, Medkits, Granaten, Westen)
+- 3 Lore-Notizen mit Hintergrundgeschichte zur Freiheitsstadt
+- 1 verlassene Hütte mit Waffen-Versteck (begehbar, mit Kollision)
+
+**Welt-Deko (58 neue Objekte)**
+- 12 Bushaltestellen (Schild + Bank + Fahrplan), 20 Straßenschilder mit Canvas-Texturen, 4 Denkmäler mit lesbaren Gedenktafeln, 6 Baustellen (Kegel + Absperrungen), 5 Telefonzellen (**Taxi rufen für $150**), 6 Fahrradständer mit Fahrrädern, 5 Zeitungskioske mit rotierenden Schlagzeilen
+
+**Lebendige Welt**
+- 2 **Undercover-Streifenwagen**: sehen wie normale Limousinen aus, melden dich aber ab 2★ Fahndung
+- 10 NPCs warten an Bushaltestellen, 4 Taxis am Taxistand am Markt
+- 5 neue Zufallsereignisse: **Autopanne (helfen), Taschendieb (stellen), Straßenrennen (3 Checkpoints, Siege werden gezählt), Wildunfall (Reh retten), Drogenübergabe (vereiteln)**
+- 4 neue Jobs: **Müllabfuhr, Postbote, Security (Markt verteidigen), Feuerwehr (Brände löschen)**
+- Herzschlag-Sound unter 25 HP
+
+**Handy [P]** (im Elektroladen für $400)
+- Taxiruf mit Schnellreise zu 4 Zielen ($2,50/10 m), Sanitäter-Ruf ($200: volle HP), Pannendienst ($150: reparieren + tanken)
+- Wetterbericht, Statistiken, **Bestechung ($1000: −1 Fahndungsstern)**
+- Einstellungen: Sichtfeld (75/90/100°) und Helligkeit (Exposure) umschaltbar
+
+**Komfort**
+- F2: Screenshot · F3: FPS-Anzeige · Minimap-Zoom ([ / ])
+- Buff-System: Vitamin-Drinks (+25 max HP), Schmerzmittel (−30 % erlittener Schaden), Espresso (+25 % Tempo + Regeneration), Nachtsicht — alles mit Ablauf-Timer
+- Kopfschuss-Bestätigungston, Nachtsicht-Belichtung
+- Alle Funde (Münzen, Kisten, Notizen) werden mit F5 gespeichert
