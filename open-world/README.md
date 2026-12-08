@@ -250,3 +250,20 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 - `node --check`: SYNTAX_OK
 - Harness: `SNIPERS n=5`, `ARTY hits=6`, `KOPFGELD mission=kopfgeld`, `PUDDLES n>0`, `DECALS>0`, alle Fahrzeug-/Fahndungs-Checks weiter grün, `SIM_OK`, `NO_ERRORS`
 - Hunt: `EVADED=true`, `NO_ERRORS`
+
+## Update 8 — Geheimdienst, Mafia, Straßenschäden + Fuzz-QA
+
+### Neue Jobs (2)
+- **Geheimdienst:** 3 Militärakten auf der Basis bergen — jeder Zugriff löst ein Verbrechen aus, Wachen werden nervös; Abschluss $1000 + 220 XP
+- **Mafia:** Schutzgeld in 3 Geschäften eintreiben — jede Kassierung ist ein Verbrechen (Zeugen!); Abschluss $600 + 120 XP
+
+### Grafik-Details
+- **Straßenschäden:** Risse und Schlaglöcher entstehen dynamisch auf Straßen nahe dem Spieler (Pool 24, verblassen nach ~40 s)
+
+### QA: Fuzz-Testing eingeführt
+- Neuer permanenter Fuzz-Test: 140 Zufalls-Iterationen mit Teleporten über die ganze Karte, allen 19 Jobs, dynamischen Events, Wetterwechseln, Fahrzeug-Spawns/Zerstörung, Fahndungs-Änderungen und Save/Load-Zyklen
+- **Kritischer Bug durch Fuzz gefunden und behoben:** Angel-/Fotograf-Missionen crashten beim Questlog-Update (`desc`-Pfeilfunktion ohne korrektes `this`) — spielbrechend, sobald man den Angler-Job startete
+- Ergebnis: `FUZZ_OK` bei 459 NPCs, 65 Fahrzeugen, 0 Fehler
+
+### Verifikation
+- `node --check`: SYNTAX_OK · Harness 2× hintereinander vollständig grün (`SPION`/`MAFIA`/`KOPFGELD`/`ROADDMG`/`ARTY hits=6`/`SNIPERS n=5`/`WHEEL_STEER OK`/`SIM_OK`/`NO_ERRORS`) · Hunt `NO_ERRORS` · Fuzz `FUZZ_OK`

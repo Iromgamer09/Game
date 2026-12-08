@@ -1288,7 +1288,26 @@ function updateDecals(dt){
   else{pd.fade=(pd.fade||0)+dt;pd.m.material.opacity=.55*(1-pd.fade/6);if(pd.m.material.opacity<=0){scene.remove(pd.m);pd.m.material.dispose();puddles.splice(i,1);}}
  }
 }
-let pudT=0;
+let pudT=0,rdT=1;
+const crackGeo=new THREE.PlaneGeometry(1,1);
+const roadDmg=[];
+function updateRoadDamage(dt){
+ rdT-=dt;
+ if(rdT<=0&&roadDmg.length<24){
+  rdT=rand(1.2,2.4);
+  const x=P.pos.x+rand(-60,60),z=P.pos.z+rand(-60,60),gy=groundY(x,z);
+  if(gy>=.26&&gy<24&&nearRoad(x,z,8)){
+   const m=new THREE.Mesh(crackGeo,new THREE.MeshStandardMaterial({color:0x2a2a28,roughness:1,transparent:true,opacity:.5}));
+   const w2=rand(.8,2.2);m.scale.set(w2,w2*rand(.4,.9),1);
+   m.rotation.x=-Math.PI/2;m.rotation.z=rand(0,6.28);
+   m.position.set(x,gy+.02,z);
+   scene.add(m);roadDmg.push({m,t:0});
+  }
+ }
+ for(let i=roadDmg.length-1;i>=0;i--){const r2=roadDmg[i];r2.t+=dt;
+  if(r2.t>30){r2.m.material.opacity=Math.max(0,.5*(1-(r2.t-30)/10));if(r2.t>40){scene.remove(r2.m);r2.m.material.dispose();roadDmg.splice(i,1);}}
+ }
+}
 function updatePuddles(dt){
  pudT-=dt;
  if(!(weather==='rain'||weather==='storm'||weather==='hail'))return;
@@ -3353,6 +3372,8 @@ function openShop(kind){
   html+='<div class="row"><span>Angler \u2014 Angelstellen besuchen</span><button data-a="job:angeln">STARTEN</button></div>';
   html+='<div class="row"><span>Fotograf \u2014 Wahrzeichen ablichten</span><button data-a="job:fotograf">STARTEN</button></div>';
   html+='<div class="row"><span>Kopfgeldj\u00e4ger \u2014 Bandencher jagen</span><button data-a="job:kopfgeld">STARTEN</button></div>';
+  html+='<div class="row"><span>Geheimdienst \u2014 Akten bergen</span><button data-a="job:spion">STARTEN</button></div>';
+  html+='<div class="row"><span>Mafia \u2014 Schutzgeld eintreiben</span><button data-a="job:mafia">STARTEN</button></div>';
  }
  if(kind==='bakery'){
   html+='BÄCKEREI KRUME</h3>';
@@ -3541,7 +3562,7 @@ function startJob(kind){
  if(kind==='angeln'){
   if(FISHSPOTS.length<3){toastMsg('Keine Angelplaetze gefunden');return;}
   const spots=FISHSPOTS.slice(0,Math.min(4,FISHSPOTS.length));
-  setMission({kind:'angeln',title:'ANGLER: Die besten Spots',desc:()=>'Angelstellen besuchen ('+(this.ci||0)+'/'+spots.length+')',ci:0,
+  setMission({kind:'angeln',title:'ANGLER: Die besten Spots',desc(){return 'Angelstellen besuchen ('+(this.ci||0)+'/'+spots.length+')';},ci:0,
    marker(){const s=spots[this.ci];return{x:s.x,z:s.z,col:'#3a9ad2'};},
    check(){const s=spots[this.ci];if(!s)return null;if(d2(P.pos.x,P.pos.z,s.x,s.z)<8){this.ci++;clickSfx(700,.2);S.money+=60;addXP(20);toastMsg('Gefangen! +$60 ('+this.ci+'/'+spots.length+')');if(this.ci>=spots.length)return'done';}return null;}});
   toastMsg('Anglerjob: '+spots.length+' Spots abklappern',true);
@@ -3549,7 +3570,7 @@ function startJob(kind){
  if(kind==='fotograf'){
   if(FOTOSPOTS.length<3){toastMsg('Wahrzeichen nicht gefunden');return;}
   const spots=FOTOSPOTS.slice(0,3);
-  setMission({kind:'fotograf',title:'FOTOGRAF: Stadtwahrzeichen',desc:()=>'Wahrzeichen ablichten ('+(this.ci||0)+'/3)',ci:0,
+  setMission({kind:'fotograf',title:'FOTOGRAF: Stadtwahrzeichen',desc(){return 'Wahrzeichen ablichten ('+(this.ci||0)+'/3)';},ci:0,
    marker(){const s=spots[this.ci];return{x:s.x,z:s.z,col:'#c86ad2'};},
    check(){const s=spots[this.ci];if(!s)return null;if(d2(P.pos.x,P.pos.z,s.x,s.z)<18){this.ci++;clickSfx(1100,.25);toastMsg('Foto im Kasten: '+s.name+' ('+this.ci+'/3)');if(this.ci>=3)return'done';}return null;}});
   toastMsg('Fotografjob: 3 Wahrzeichen ablichten',true);
@@ -3565,6 +3586,40 @@ function startJob(kind){
     marker:()=>t.dead?null:{x:t.pos.x,z:t.pos.z,col:'#e8a020'},
     check(){if(t.dead){S.money+=800;addXP(150);toastMsg('Kopfgeld kassiert: +$800',true);return'done';}return null;},dyn:true});
    toastMsg('KOPFGELD: Bandenchef markiert \u2014 er erwartet dich',true);
+  }
+  if(kind==='spion'){
+   const bg=poi.baseG;
+   const spots=[[-14,-10],[12,-16],[2,14]].map(o=>({x:bg[0]+o[0],z:bg[1]+o[1]}));
+   let got=0;
+   setMission({kind:'spion',title:'GEHEIMDIENST: Akten bergen',desc:()=>'Milit\u00e4rakten bergen ('+got+'/3) \u2014 unentdeckt bleiben!',reward:'$1000 + XP',
+    marker(){return got>=3?null:{x:spots[got%3].x,z:spots[got%3].z,col:'#3ac8b0'};},
+    check(){if(got>=3){S.money+=1000;addXP(220);toastMsg('Akten \u00fcbergeben: +$1000',true);return'done';}return null;},dyn:true});
+   for(const s2 of spots){
+    addInt(s2.x,s2.z,3,'AKTE - E: an dich nehmen',()=>{
+     if(S.mission&&S.mission.kind==='spion'&&got<3){got++;addXP(40);clickSfx(900,.2);
+      crimeEvent(s2.x,s2.z,2,'Diebstahl in Milit\u00e4rzone');
+      toastMsg('Akte gesichert ('+got+'/3) \u2014 die Wachen werden nerv\u00f6s!',true);
+     }else toastMsg('Hier gibt es nichts mehr');
+    });
+   }
+   toastMsg('GEHEIMDIENST: 3 Akten auf der Milit\u00e4rbasis bergen \u2014 hohe Fahndung riskieren',true);
+  }
+  if(kind==='mafia'){
+   const shops=marketPts.slice(0,3);
+   let got=0;
+   setMission({kind:'mafia',title:'MAFIA: Schutzgeld eintreiben',desc:()=>'Schutzgeld eintreiben ('+got+'/3) \u2014 Zeugen rufen die Polizei',reward:'$600 + XP',
+    marker(){return got>=3?null:{x:shops[got][0],z:shops[got][1],col:'#c84a8a'};},
+    check(){if(got>=3){S.money+=600;addXP(120);toastMsg('Die Familie ist zufrieden: +$600',true);return'done';}return null;},dyn:true});
+   for(const sh of shops){
+    addInt(sh[0],sh[1],3,'GESCH\u00c4FT - E: Schutzgeld eintreiben',()=>{
+     if(S.mission&&S.mission.kind==='mafia'&&got<3){
+      got++;S.money+=200;addXP(30);
+      crimeEvent(sh[0],sh[1],2,'N\u00f6tigung');
+      toastMsg('Schutzgeld kassiert: +$200 ('+got+'/3)',true);
+     }else toastMsg('Der Laden hat schon gezahlt');
+    });
+   }
+   toastMsg('MAFIA: Schutzgeld in 3 Gesch\u00e4ften eintreiben',true);
   }
  if(kind==='taxi'){
   const p=roadPts[randi(0,roadPts.length-1)];
@@ -5712,6 +5767,7 @@ function loop(){
   updateCritters(dt);
   updateLandmarks(dt);
   updatePuddles(dt);
+  updateRoadDamage(dt);
   updatePickups(dt);
  }
  updateInteract();
