@@ -290,3 +290,35 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 - Neue Harness-Tests: `K9 dogs>0`, `BUSTED jailT=true` (end-to-end: Cop stellt stehendes Fahrzeug, Verhaftung erfolgt)
 - Vollständige Suite: Harness `NO_ERRORS`, Hunt `NO_ERRORS` (`EVADED=true`), Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)
 - Während der Entwicklung gefundene und behobene Folge-Bugs: Festnahme scheiterte an blockierter Sichtlinie durchs eigene Fahrzeug; Innenraum-Multiplikator ließ Ermittlungen zu früh enden
+
+## Update 10 — Fluchtvektor, Ermittlungs-Gates + Bug-Sweep
+
+### Anti-Magic: Polizei weiß nur noch, was sie gesehen hat
+- **Fluchtvektor gespeichert:** Die Polizei merkt sich die Fluchtrichtung ausschließlich zum Zeitpunkt echter Sichtungen. Straßensperren und Suchaufträge nutzen diesen gespeicherten Vektor — nicht mehr die Live-Position/das Live-Momentum des Spielers (vorher Info-Leak: Sperren kannten die aktuelle Fluchtrichtung, auch wenn niemand den Spieler sah)
+- **Suchgebiet-Drift gekoppelt an echte Sichtung:** Das Suchgebiet verengt sich nur noch, wenn der Spieler tatsächlich im gesuchten Fahrzeug sitzt UND ein Cop das Fahrzeug in der Nähe hat (170 m). Ohne Bestätigung verblasst die Täterbeschreibung stattdessen und wird schließlich zurückgezogen („Fahndungsfoto unklar")
+- **Fluchtkorridor-Suche:** 45 % der Cop-Suchaufträge liegen entlang des gespeicherten Fluchtvektors statt rein zufällig im Suchradius
+- **Kontaktverlust mit Richtungsangabe:** „Verdächtiger flieht Richtung Osten/Westen/Norden/Süden" — abgeleitet aus dem gespeicherten Vektor
+
+### Zeugen & Erkennung realistischer
+- **Konfidenz nach Zeugenzahl:** Die Fahrererkennung startet mit 0,55 + 0,15 pro Zeugen (vorher immer 1,0) — ein einzelner, entfernter Zeuge liefert eine vage Beschreibung
+- **Zeugen können sich irren:** Bei mehreren Zeugen besteht eine ~12%-Chance einer widersprüchlichen Beschreibung — die Polizei fahndet dann nach einem falschen Fahrzeugtyp mit niedriger Konfidenz
+
+### Polizeihubschrauber
+- **Thermalscan (ab 4 Sternen):** Alle ~14 s ortet der Heli schnelle Bewegungen im offenen Gelände (Wärmebild) — versteckte Spieler in Gebäuden/Wald bleiben unentdeckt. Meldung: „THERMALBILD: Wärmequelle in offener Fläche geortet!"
+- **Bugfix:** Ein abgeschossener Polizeihubschrauber blockierte den Respawn dauerhaft (heliSpawnedFor blieb hängen) — zerstörte Hubschrauber geben die Staffel wieder frei
+
+### Aufräum-Bugs behoben
+- `jailAt` (Festnahme): räumt jetzt kompletten Fahndungsstate auf (Heat, Suchgebiet, Fahrzeugerkennung, Sichtmarker) — vorher konnte nach der Entlassung ein Verfolgungs-Ghost weiterlaufen
+- `payFine` (Strafe zahlen): löscht zusätzlich Täterbeschreibung, Tatort und Sichtmarker
+- Fahndungsende nach Ablauf der Suchzeit: Sichtmarker und Sperren-Timer werden mit zurückgesetzt
+- **Straßensperren-Fahrzeuge** sind jetzt quer zur erwarteten Fluchtrichtung versetzt aufgestellt (vorher Zufallswinkel → lückenhafte Sperren)
+- **Funkrascheln:** kurzer Statik-Sound vor jedem Polizeifunk-Text sowie bei „ENTDECKT"/„Kontakt verloren"
+
+### Neue Harness-Tests (Update 10)
+- `ESCDIR` — Fluchtvektor wird nur aus echter Sichtung erfasst (x=1.00 nach Ost-Flucht)
+- `DRIFTGATE` — ohne Sichtung zerfällt die Täterbeschreibung (conf 0.80→0.57), Suchgebiet driftet nicht (lkpDrift=0.0)
+- `THERMAL` — Heli-Ortung im Freien schaltet suche→jagd
+- `HELI_RESPAWN` — nach Abschuss spawnt ein neuer Hubschrauber
+
+### Verifikation
+- `node --check` SYNTAX_OK · Harness `NO_ERRORS` (alle W10-Tests OK) · Hunt `NO_ERRORS` (`EVADED=true`, CONTROLS ALL_OK) · Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)

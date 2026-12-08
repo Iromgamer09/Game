@@ -1472,7 +1472,7 @@ function respawnAt(){
  renderer.domElement.requestPointerLock();
 }
 function jailAt(days){
- P.jailT=days*20;S.wanted=0;S.wantedT=0;
+ P.jailT=days*20;S.wanted=0;S.wantedT=0;heat=0;huntPhase='none';lastKnownPos=null;S.recog=null;policeSeen=false;searchT=0;crimePos=null;
  if(P.inVehicle)exitVehicle();
  document.exitPointerLock();
  document.getElementById('jailinfo').textContent='Strafe: '+days+' Tage · Geld: $'+Math.round(S.money);
@@ -2694,8 +2694,15 @@ function crimeEvent(x,z,sev,reason){
  if(!lastKnownPos||huntPhase==='none'){lastKnownPos={x,z};crimePos={x,z};}
  if(huntPhase==='none'&&S.wanted>0)huntPhase='suche';
  if(P.inVehicle&&!P.inVehicle.cfg.cop&&(!S.recog||S.recog.type!==P.inVehicle.type)){
-  S.recog={type:P.inVehicle.type,name:P.inVehicle.cfg.name,conf:1};
-  toastMsg('Fahrzeug gemerkt: '+S.recog.name+' — Polizei sucht diesen Typ',true);
+  if(wit>=2&&Math.random()<.12){
+   const others=Object.keys(VCFG).filter(t=>t!==P.inVehicle.type&&!VCFG[t].cop&&!VCFG[t].mil);
+   const wt=others[randi(0,others.length-1)];
+   S.recog={type:wt,name:VCFG[wt].name,conf:.45};
+   toastMsg('Zeugenbeschreibung widersprüchlich — Polizei sucht ein '+VCFG[wt].name,true);
+  }else{
+   S.recog={type:P.inVehicle.type,name:P.inVehicle.cfg.name,conf:Math.min(1,.55+.15*wit)};
+   toastMsg('Fahrzeug gemerkt: '+S.recog.name+' — Polizei sucht diesen Typ',true);
+  }
  }
  if(S.wanted>old)toastMsg(reason+' — Zeugen rufen die Polizei! FAHNDUNG: '+S.wanted+' STERNE',true);
  else toastMsg('Verbrechen gemeldet: '+reason);
@@ -2774,8 +2781,8 @@ function policeHeliUpdate(v,dt){
  }
 }
 function spawnRoadblock(ax,az){
- const ex0=P.vel?P.vel.x:0,ez0=P.vel?P.vel.z:0,el=Math.hypot(ex0,ez0);
- const edx=el>2?ex0/el:Math.sin(P.yaw),edz=el>2?ez0/el:Math.cos(P.yaw);
+ const ex0=lastEscapeDir.x,ez0=lastEscapeDir.z,el=Math.hypot(ex0,ez0);
+ const edx=el>.2?ex0/el:Math.sin(P.yaw),edz=el>.2?ez0/el:Math.cos(P.yaw);
  let bestP=null,bestScore=1e9;
  for(const rp of roadPolys){
   for(let k=0;k<rp.pts.length;k+=2){
@@ -2790,8 +2797,9 @@ function spawnRoadblock(ax,az){
  }
  if(!bestP)return;
  const p=bestP;
+ const rby=Math.atan2(edx,edz);
  for(const s of[-3.2,3.2]){
-  const v=spawnVehicle('police',p[0]+s,p[1]+s*.3,rand(0,6.28));
+  const v=spawnVehicle('police',p[0]+s,p[1]+s*.3,rby+rand(-.35,.35));
   v.fuel=0;v.roadblock=true;
  }
  for(let i=0;i<3;i++){
@@ -2802,7 +2810,7 @@ function spawnRoadblock(ax,az){
  toastMsg('STRAßENSPERRE ERRICHTET');
 }
 let policeSeenT=0,policeSeen=false;
-let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0,witnessAskT=6,recogDriftT=12,k9T=20;
+let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0,witnessAskT=6,recogDriftT=12,k9T=20,lastEscapeDir={x:0,z:1},thermT=12;
 const searchRadius=()=>Math.max(10,140-searchT*5);
 let hideFactor=1,heliSpawnedFor=0,heliCd=0,recogDecayT=10;
 function computeHideFactor(){
@@ -2883,17 +2891,21 @@ function updatePolice(dt){
   seen=policeSeen;
  }
  if(seen){
-  if(huntPhase==='suche')toastMsg('ENTDECKT! Sie sehen dich — JAGD!',true);
+  if(huntPhase==='suche'){toastMsg('ENTDECKT! Sie sehen dich — JAGD!',true);tone(980,.07,.06,'square');}
   huntPhase='jagd';
   lastKnownPos={x:P.pos.x,z:P.pos.z};
   searchT=0;S.wantedT=0;
+  const pvx=P.vel?P.vel.x:0,pvz=P.vel?P.vel.z:0,pvl=Math.hypot(pvx,pvz);
+  if(pvl>2)lastEscapeDir={x:pvx/pvl,z:pvz/pvl};else lastEscapeDir={x:Math.sin(P.yaw),z:Math.cos(P.yaw)};
   for(const h of humans){
    if(h.dead||h.faction!=='cop')continue;
    if(d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<6400){h.state='combat';h.target='P';h.lastSeen={x:P.pos.x,z:P.pos.z};}
   }
  }else if(huntPhase==='jagd'&&S.wanted>0){
   huntPhase='suche';searchT=0;searchAssignT=0;
-  toastMsg('Kontakt verloren — SUCHE läuft. Suchgebiet ist auf der Karte markiert!',true);
+  const edc=lastEscapeDir,edir=edc.x>.5?'Osten':edc.x<-.5?'Westen':edc.z>.5?'Süden':'Norden';
+  tone(700,.08,.06,'square');
+  toastMsg('Kontakt verloren — Verdächtiger flieht Richtung '+edir+'! Suchgebiet ist auf der Karte markiert!',true);
   for(const h of humans){
    if(h.dead||h.faction!=='cop'||h.state!=='combat')continue;
    h.target=null;
@@ -2915,11 +2927,12 @@ function updatePolice(dt){
     }
     if(cand.length)bld=cand[randi(0,cand.length-1)];
    }
+   const corr=Math.random()<.45?{x:lastKnownPos.x+lastEscapeDir.x*rand(15,rr+40)+rand(-14,14),z:lastKnownPos.z+lastEscapeDir.z*rand(15,rr+40)+rand(-14,14)}:null;
    for(const h of humans){
     if(h.dead||h.faction!=='cop')continue;
     if(d2(h.pos.x,h.pos.z,lastKnownPos.x,lastKnownPos.z)<62500){
      h.target=null;h.state='combat';
-     h.lastSeen=bld&&Math.random()<.4?{x:bld[0]+rand(-2,2),z:bld[1]}:{x:lastKnownPos.x+rand(-rr,rr),z:lastKnownPos.z+rand(-rr,rr)};
+     h.lastSeen=bld&&Math.random()<.4?{x:bld[0]+rand(-2,2),z:bld[1]}:corr&&Math.random()<.5?corr:{x:lastKnownPos.x+rand(-rr,rr),z:lastKnownPos.z+rand(-rr,rr)};
     }
    }
   }
@@ -2954,12 +2967,20 @@ function updatePolice(dt){
   if(recogDriftT<=0){
    recogDriftT=9;
    if(S.recog&&lastKnownPos){
-    lastKnownPos.x=lerp(lastKnownPos.x,P.pos.x,.2);lastKnownPos.z=lerp(lastKnownPos.z,P.pos.z,.2);
-    toastMsg('FAHNDUNG: Gesuchtes Fahrzeug gesichtet \u2014 Suchgebiet verengt sich');
+    const inRecog=P.inVehicle&&P.inVehicle.type===S.recog.type&&(S.recog.conf||1)>.4;
+    let copClose=false;
+    if(inRecog)for(const h of humans){if(!h.dead&&h.faction==='cop'&&d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<28900){copClose=true;break;}}
+    if(inRecog&&copClose){
+     lastKnownPos.x=lerp(lastKnownPos.x,P.pos.x,.2);lastKnownPos.z=lerp(lastKnownPos.z,P.pos.z,.2);
+     toastMsg('FAHNDUNG: Gesuchtes Fahrzeug gesichtet \u2014 Suchgebiet verengt sich');
+    }else{
+     S.recog.conf=(S.recog.conf||1)*.9;
+     if(S.recog.conf<.3){S.recog=null;toastMsg('Fahndungsfoto unklar — Fahrzeugbeschreibung zurückgezogen');}
+    }
    }
   }
   if(searchT>(18+S.wanted*9)*Math.max(.5,hideFactor)){
-   huntPhase='none';lastKnownPos=null;crimePos=null;heat=0;S.recog=null;updateWantedFromHeat();
+   huntPhase='none';lastKnownPos=null;crimePos=null;heat=0;S.recog=null;policeSeen=false;roadblockT=0;updateWantedFromHeat();
    toastMsg('FAHNDUNG ENDET — die Suche wird eingestellt!',true);
    addXP(40);
   }
@@ -3019,6 +3040,18 @@ function updatePolice(dt){
    if(S.wanted>=4)spawnRoadblock(anchor.x,anchor.z);
   }
  }
+ if(S.wanted>=4&&policeHeli&&!policeHeli.destroyed){
+  thermT-=dt;
+  if(thermT<=0){
+   thermT=14;
+   const tspd=P.inVehicle?Math.abs(P.inVehicle.speed):Math.hypot(P.vel.x,P.vel.z);
+   const thd=d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z);
+   if(thd<22500&&tspd>7&&hideFactor>.7){
+    policeSeen=true;lastKnownPos={x:P.pos.x,z:P.pos.z};
+    if(huntPhase==='suche'){huntPhase='jagd';toastMsg('THERMALBILD: Wärmequelle in offener Fläche geortet!',true);tone(300,.3,.25,'sawtooth');}
+   }
+  }
+ }
  radioT-=dt;
  if(radioT<=0){
   radioT=rand(12,20);
@@ -3038,8 +3071,10 @@ function updatePolice(dt){
   if(S.wanted>=3)calls.push('FUNK: Luftunterstützung im Anflug','FUNK: Fahrzeugerkennung aktiv, alle Einheiten Funkkontakt','FUNK: Suchscheinwerfer wird kalibriert','FUNK: Verfolgungsfahrzeuge rücken an');
   if(S.wanted>=4)calls.push('FUNK: SEK rückt aus — Gebäude absuchen','FUNK: Großräumige Absperrung, Tür an Tür suchen');
   if(S.wanted>=5)calls.push('FUNK: ALLE EINHEITEN — landesweite Fahndung, Verdächtiger ist schwer bewaffnet');
+  tone(rand(1100,1500),.05,.05,'square');
   toastMsg(calls[randi(0,calls.length-1)]);
  }
+ if(policeHeli&&policeHeli.destroyed){policeHeli=null;heliSpawnedFor=0;}
  if(S.wanted>=3&&!policeHeli&&heliSpawnedFor<S.wanted){spawnPoliceHeli();heliSpawnedFor=S.wanted;}
  if(S.wanted>=5&&!policeHeli){heliCd-=dt;if(heliCd<=0){spawnPoliceHeli();heliCd=20;}}
  if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=25;
@@ -3056,7 +3091,7 @@ function payFine(){
  const fine=S.wanted*350;
  if(S.wanted<=0){toastMsg('Keine Fahndung offen');return;}
  if(S.money<fine){toastMsg('Strafe $'+fine+' — nicht genug Geld');return;}
- S.money-=fine;S.wanted=0;heat=0;S.wantedT=0;huntPhase='none';lastKnownPos=null;
+ S.money-=fine;S.wanted=0;heat=0;S.wantedT=0;huntPhase='none';lastKnownPos=null;S.recog=null;crimePos=null;policeSeen=false;searchT=0;
  toastMsg('Strafe gezahlt: $'+fine);
  clickSfx(900,.25);
 }
