@@ -799,6 +799,12 @@ function startRobbery(x,z){
   addInt(poi.blackmarket[0],poi.blackmarket[1]-2.5,4.5,'SCHWARZMARKT — E: Handeln',()=>openShop('black'));
   const wsY=shopBuilding(-40,330,12,10,'WERKSTATT');
   addInt(-40,328,4.5,'WERKSTATT — E: Fahrzeug reparieren ($150)',()=>repairVehicle());
+  addInt(-44,330,3.5,'WERKSTATT — E: Umlackieren ($300, verwischt Fahrzeugerkennung)',()=>{
+   if(!spendMoney(300)){toastMsg('Umlackieren $300 — nicht genug Geld');return;}
+   if(S.recog){S.recog=null;toastMsg('Fahrzeug umlackiert — Erkennung verworfen',true);}
+   else toastMsg('Fahrzeug umlackiert — frischer Anstrich');
+   clickSfx(700,.2);addXP(10);
+  });
   box(30,.3,20,asphaltMat,-100,groundY(-100,260)+.16,260,0);
   addInt(-100,260,10,'LIEFERDEPOT — E: Job starten',()=>openShop('jobs'));
 })();
@@ -1831,6 +1837,10 @@ function enterVehicle(v){
  }
  if(v.cop&&S.wanted<1&&v.driver!=='P')crimeEvent(v.pos.x,v.pos.z,3,'Polizeifahrzeug gestohlen');
  v.driver='P';v.ai=false;P.inVehicle=v;
+ if(S.recog){
+  if(v.type===S.recog.type)toastMsg('Achtung: Dieses Fahrzeug wird von der Polizei gesucht!',true);
+  else{S.recog.conf=(S.recog.conf||1)*.45;if(S.recog.conf<.35){S.recog=null;toastMsg('Fahrzeugwechsel — die Täterbeschreibung passt nicht mehr');}else toastMsg('Fahrzeugwechsel — Erkennung erschwert');}
+ }
  engineStart();
  hudEls.interact.textContent='';
  toastMsg(v.cfg.name+' — E: aussteigen');
@@ -1938,11 +1948,17 @@ class Human{
   const gy=groundY(this.pos.x,this.pos.z);
   this.pos.y=gy;
   const pd=d2(this.pos.x,this.pos.z,P.pos.x,P.pos.z);
-  if(this.fearT>0){this.fearT-=dt;if(this.fearT<=0&&this.kind==='civ'&&!this.grudge){this.grudge=true;this.callT=3;}}
+  if(this.fearT>0){
+   this.fearT-=dt;
+   if(this.fearT<=0){
+    if(this.kind==='civ'&&this.react&&this.react!=='hide'&&this.react!=='panic'&&!this.grudge){this.grudge=true;this.callT=2;this.witnessSev=this.witnessSev||2;}
+    this.react=null;
+   }
+  }
   if(this.callT>0){
    this.callT-=dt;
    if(this.callT<=0){
-    if(pd<60)crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+this.callReason||'Zeuge');
+    crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+(this.callReason||'Zeuge'));
     this.callT=0;
    }
   }
@@ -1969,10 +1985,52 @@ class Human{
  }
  updateCiv(dt,pd){
   if(this.fearT>0&&this.danger){
-   this.state='flee';
+   if(!this.react){
+    const r=Math.random();
+    this.react=r<.28?'flee':r<.46?'call':r<.58?'film':r<.7?'help':r<.85?'hide':'panic';
+    this.reactT=rand(4,7);
+    if(this.grudge)this.react='call';
+   }
    const dx=this.pos.x-this.danger.x,dz=this.pos.z-this.danger.z,L=Math.hypot(dx,dz)||1;
-   this.move(dt,this.pos.x+dx/L*10,this.pos.z+dz/L*10,this.speed*1.7);
-   if(pd<40&&this.callT<=0&&!this.grudge){this.callT=2.5;this.witnessSev=2;this.callReason='Zeuge';}
+   this.yaw=Math.atan2(-dx,-dz);
+   if(this.react==='flee'){
+    this.state='flee';
+    this.move(dt,this.pos.x+dx/L*12,this.pos.z+dz/L*12,this.speed*1.8);
+    if(pd<45&&this.callT<=0&&!this.grudge&&Math.random()<dt*.5){this.callT=3;this.witnessSev=2;this.callReason='Zeuge';}
+   }else if(this.react==='call'){
+    this.state='idle';
+    this.move(dt,this.pos.x+dx/L*4,this.pos.z+dz/L*4,this.speed*1.1);
+    if(this.callT<=0&&!this.grudge){this.callT=1.6;this.witnessSev=2;this.callReason='Notruf';}
+   }else if(this.react==='film'){
+    this.state='idle';
+    this.reactT-=dt;
+    if(this.reactT<=0&&!this.grudge){
+     this.grudge=true;this.callT=1.5;this.witnessSev=2;this.callReason='Handyvideo';
+     crimeEvent(this.pos.x,this.pos.z,1,'Handyvideo im Umlauf');
+     this.react='flee';
+    }
+   }else if(this.react==='help'){
+    let inj=null,bd=400;
+    for(const h of humans){
+     if(h===this||h.dead||h.hp>=55)continue;
+     const dd=d2(h.pos.x,h.pos.z,this.pos.x,this.pos.z);
+     if(dd<bd){bd=dd;inj=h;}
+    }
+    if(inj){
+     this.state='walk';
+     this.move(dt,inj.pos.x+rand(-1,1),inj.pos.z+rand(-1,1),this.speed*1.5);
+     inj.hp=Math.min(100,inj.hp+4*dt);
+     if(pd<30&&this.callT<=0&&!this.grudge){this.callT=4;this.witnessSev=2;this.callReason='Ersthelfer';}
+    }else this.react='flee';
+   }else if(this.react==='hide'){
+    if(this.reactT>0){this.reactT-=dt;this.move(dt,this.pos.x+dx/L*8,this.pos.z+dz/L*8,this.speed*1.6);}
+    else this.state='idle';
+   }else{
+    this.state='flee';
+    this.panicA=(this.panicA||rand(0,6.28))+(Math.random()<dt*2?rand(-1.6,1.6):0);
+    this.move(dt,this.pos.x+Math.sin(this.panicA)*9,this.pos.z+Math.cos(this.panicA)*9,this.speed*2);
+    if(pd<45&&this.callT<=0&&!this.grudge&&Math.random()<dt*.3){this.callT=3.5;this.witnessSev=1;this.callReason='Panikruf';}
+   }
    return;
   }
   if(this.grudge&&heat>1&&pd<this.vision&&this.callT<=0&&Math.random()<dt*.25){this.callT=4;this.witnessSev=1;this.callReason='Verdächtig';}
@@ -2033,8 +2091,8 @@ class Human{
   this.fireT-=dt;
   const isEnemyFaction=(this.faction==='cop'&&S.wanted>0)||(this.faction==='army'&&(S.wanted>=4||this.provoked))||(this.faction==='gang'&&(this.provoked||cpWar));
   let target=null,tSeen=false;
-  const hidden=P.crouch&&nearTree(P.pos.x,P.pos.z,9)&&pd>22;
-  if(isEnemyFaction&&pd<this.vision&&!hidden&&!P.dead&&P.jailT<=0){target='P';tSeen=canSeePoint(this.pos.x,this.pos.y+1.55,this.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z);}
+  const hidden=(P.crouch&&nearTree(P.pos.x,P.pos.z,9)&&pd>22)||(hideFactor<.6&&pd>30);
+  if(isEnemyFaction&&pd<this.vision*(.55+hideFactor*.45)&&!hidden&&!P.dead&&P.jailT<=0){target='P';tSeen=canSeePoint(this.pos.x,this.pos.y+1.55,this.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z);}
   if(!target){
    this.thinkT=(this.thinkT||rand(0,.3))-dt;
    if(this.thinkT<=0){
@@ -2388,20 +2446,53 @@ function updateHumans(dt){
  civilianTopUp();
  updateCP(dt);
 }
-let heat=0;
+let heat=0,crimePos=null;
 const WTHRESH=[0,3,8,15,24,34];
 let menuOpen=false;
 function crimeEvent(x,z,sev,reason){
- heat=Math.min(42,heat+sev*(0.7+sev*.35));
+ let wit=0,copWit=0;
+ for(const h of humans){
+  if(h.dead)continue;
+  const isCop=h.faction==='cop'||h.faction==='army';
+  const rr=isCop?110:45;
+  if(d2(h.pos.x,h.pos.z,x,z)<rr*rr&&canSeePoint(h.pos.x,h.pos.y+1.5,h.pos.z,x,groundY(x,z)+1,z)){
+   wit++;if(isCop)copWit++;
+   if(h.kind==='civ'&&h.fearT<=0){h.fearT=rand(7,12);h.danger={x,z};}
+  }
+ }
+ if(!wit){
+  if(Math.random()<.3){
+   heat=Math.min(48,heat+sev*.5);updateWantedFromHeat();crimePos={x,z};
+   if(!lastKnownPos)lastKnownPos={x,z};
+   if(huntPhase==='none'&&S.wanted>0)huntPhase='suche';
+   toastMsg('Späte Meldung: '+reason,true);
+  }
+  else toastMsg('Keine Zeugen — niemand meldet es');
+  return;
+ }
+ heat=Math.min(48,heat+sev*(0.8+sev*.35)+(copWit?2:0));
  const old=S.wanted;
  updateWantedFromHeat();
- if(S.wanted>old)toastMsg(reason+' — FAHNDUNG: '+S.wanted+' STERNE');
- else if(sev>=2)toastMsg('Verbrechen gemeldet: '+reason);
+ if(!lastKnownPos||huntPhase==='none'){lastKnownPos={x,z};crimePos={x,z};}
+ if(huntPhase==='none'&&S.wanted>0)huntPhase='suche';
+ if(P.inVehicle&&!P.inVehicle.cfg.cop&&(!S.recog||S.recog.type!==P.inVehicle.type)){
+  S.recog={type:P.inVehicle.type,name:P.inVehicle.cfg.name,conf:1};
+  toastMsg('Fahrzeug gemerkt: '+S.recog.name+' — Polizei sucht diesen Typ',true);
+ }
+ if(S.wanted>old)toastMsg(reason+' — Zeugen rufen die Polizei! FAHNDUNG: '+S.wanted+' STERNE',true);
+ else toastMsg('Verbrechen gemeldet: '+reason);
 }
 function updateWantedFromHeat(){
  let w=0;
  for(let i=5;i>=1;i--)if(heat>=WTHRESH[i]){w=i;break;}
- if(w>S.wanted){tone(440,.2,.3);tone(330,.25,.3);}
+ if(w>S.wanted){
+  tone(440,.2,.3);tone(330,.25,.3);
+  if(huntPhase==='none'){
+   huntPhase='suche';
+   if(!lastKnownPos)lastKnownPos={x:P.pos.x,z:P.pos.z};
+   toastMsg('Fahndung läuft — Suchgebiet wird auf der Karte markiert',true);
+  }
+ }
  S.wanted=w;
 }
 let copSpawnT=0,roadblockT=0,swatT=0,roadblocks=[],radioT=10;
@@ -2414,8 +2505,9 @@ function spawnPoliceHeli(){
  tone(220,.5,.3,'sawtooth');
 }
 function policeHeliUpdate(v,dt){
- if(S.wanted<4||P.dead){v.pos.y+=dt*6;if(v.pos.y>80){scene.remove(v.mesh);const i=vehicles.indexOf(v);if(i>=0)vehicles.splice(i,1);policeHeli=null;}return;}
- const tx=P.pos.x-Math.sin(P.yaw)*6,tz=P.pos.z-Math.cos(P.yaw)*6;
+ if(S.wanted<3||P.dead){v.pos.y+=dt*6;if(v.pos.y>80){scene.remove(v.mesh);const i=vehicles.indexOf(v);if(i>=0)vehicles.splice(i,1);policeHeli=null;}return;}
+ const searching=huntPhase==='suche'&&lastKnownPos;
+ const tx=searching?lastKnownPos.x+Math.cos(nowT*.45)*40:P.pos.x-Math.sin(P.yaw)*6,tz=searching?lastKnownPos.z+Math.sin(nowT*.45)*40:P.pos.z-Math.cos(P.yaw)*6;
  const dx=tx-v.pos.x,dz=tz-v.pos.z;
  v.pos.x+=dx*dt*.5;v.pos.z+=dz*dt*.5;
  v.pos.y=lerp(v.pos.y,30+P.pos.y,dt*.8);
@@ -2424,7 +2516,7 @@ function policeHeliUpdate(v,dt){
  if(v.mesh.userData.rotor)v.mesh.userData.rotor.rotation.y+=dt*22;
  v.fireT=(v.fireT||0)-dt;
  const dist=d2(v.pos.x,v.pos.z,P.pos.x,P.pos.z);
- if(v.fireT<=0&&dist<55&&!P.dead){
+ if(v.fireT<=0&&dist<55&&!P.dead&&!searching){
   v.fireT=S.wanted>=5?.5:1.1;
   const o=v.pos.clone();
   const d=V3(P.pos.x-o.x,P.pos.y+1-o.y,P.pos.z-o.z).normalize();
@@ -2436,12 +2528,12 @@ function policeHeliUpdate(v,dt){
   if(hitP)damagePlayer(6);
  }
 }
-function spawnRoadblock(){
+function spawnRoadblock(ax,az){
  const rp=roadPolys[randi(0,roadPolys.length-1)];
  let bestK=0,bd=1e9;
  for(let k=0;k<rp.pts.length;k++){
-  const dd=d2(rp.pts[k][0],rp.pts[k][1],P.pos.x,P.pos.z);
-  if(dd>90&&dd<220&&dd<bd){bd=dd;bestK=k;}
+  const dd=d2(rp.pts[k][0],rp.pts[k][1],ax,az);
+  if(dd>60&&dd<240&&dd<bd){bd=dd;bestK=k;}
  }
  if(bd>1e8)return;
  const p=rp.pts[bestK];
@@ -2451,7 +2543,7 @@ function spawnRoadblock(){
  }
  for(let i=0;i<3;i++){
   const c=new Human('cop',p[0]+rand(-4,4),p[1]+rand(-4,4));
-  c.lastSeen={x:P.pos.x,z:P.pos.z};c.state='combat';c.target='P';
+  c.lastSeen={x:ax,z:az};c.state='combat';
  }
  roadblocks.push({x:p[0],z:p[1]});
  toastMsg('STRAßENSPERRE ERRICHTET');
@@ -2459,11 +2551,27 @@ function spawnRoadblock(){
 let policeSeenT=0,policeSeen=false;
 let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0;
 const searchRadius=()=>Math.max(10,140-searchT*5);
+let hideFactor=1,heliSpawnedFor=0,heliCd=0,recogDecayT=10;
+function computeHideFactor(){
+ const px=P.pos.x,pz=P.pos.z;
+ let f=1;
+ if(nearTree(px,pz,9))f=Math.min(f,.55);
+ for(const o of overrides){
+  if(px>o.minX-2&&px<o.maxX+2&&pz>o.minZ-2&&pz<o.maxZ+2&&P.pos.y<o.y+1){f=Math.min(f,.5);break;}
+ }
+ for(const c of colliders){
+  if(c.h>2.5&&px>c.minX-1.2&&px<c.maxX+1.2&&pz>c.minZ-1.2&&pz<c.maxZ+1.2&&P.pos.y<(c.y0||0)+c.h){f=Math.min(f,.6);break;}
+ }
+ let vc=0;
+ for(const v of vehicles){if(!v.destroyed&&d2(v.pos.x,v.pos.z,px,pz)<169)vc++;}
+ if(vc>=3)f=Math.min(f,.7);else if(vc>=1&&P.inVehicle)f=Math.min(f,.85);
+ return f;
+}
 function updatePolice(dt){
  if(S.wanted<=0){
-  huntPhase='none';lastKnownPos=null;
+  huntPhase='none';lastKnownPos=null;heliSpawnedFor=0;
   heat=Math.max(0,heat-dt);
-  roadblockT=0;
+  roadblockT=0;hideFactor=1;S.recog=null;
   if(policeHeli&&!policeHeli.destroyed)policeHeliUpdate(policeHeli,dt);
   for(let i=roadblocks.length-1;i>=0;i--){
    const rb=roadblocks[i];
@@ -2487,12 +2595,29 @@ function updatePolice(dt){
  policeSeenT-=dt;
  if(policeSeenT<=0){
   policeSeenT=.5;policeSeen=false;
+  hideFactor=computeHideFactor();
+  const sight=70*hideFactor*(weather==='fog'||weather==='storm'?.7:1)*(isNight()?.85:1)*(P.crouch?.75:1);
   for(const h of humans){
    if(h.dead||(h.faction!=='cop'&&h.faction!=='army'))continue;
    const dd=d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z);
-   if(dd<70&&canSeePoint(h.pos.x,h.pos.y+1.5,h.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z)){policeSeen=true;break;}
+   if(dd<sight*sight&&canSeePoint(h.pos.x,h.pos.y+1.5,h.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z)){policeSeen=true;break;}
   }
-  if(policeHeli&&!policeHeli.destroyed&&d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z)<90)policeSeen=true;
+  if(!policeSeen&&policeHeli&&!policeHeli.destroyed){
+   const hd=d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z);
+   const hs=(P.inVehicle?115:90)*hideFactor;
+   if(hd<hs*hs&&canSeePoint(policeHeli.pos.x,policeHeli.pos.y-2,policeHeli.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z))policeSeen=true;
+  }
+  if(!policeSeen&&S.recog&&P.inVehicle&&P.inVehicle.type===S.recog.type&&(S.recog.conf||1)>.4){
+   for(const h of humans){
+    if(h.dead||h.faction!=='cop')continue;
+    const dd=d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z);
+    if(dd<16900&&canSeePoint(h.pos.x,h.pos.y+1.5,h.pos.z,P.pos.x,P.pos.y+1.2,P.pos.z)){
+     policeSeen=true;
+     toastMsg('FAHRZEUG ERKANNT — '+S.recog.name+' wurde gemeldet!',true);
+     break;
+    }
+   }
+  }
   seen=policeSeen;
  }
  if(seen){
@@ -2500,76 +2625,123 @@ function updatePolice(dt){
   huntPhase='jagd';
   lastKnownPos={x:P.pos.x,z:P.pos.z};
   searchT=0;S.wantedT=0;
+  for(const h of humans){
+   if(h.dead||h.faction!=='cop')continue;
+   if(d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<6400){h.state='combat';h.target='P';h.lastSeen={x:P.pos.x,z:P.pos.z};}
+  }
  }else if(huntPhase==='jagd'&&S.wanted>0){
   huntPhase='suche';searchT=0;searchAssignT=0;
-  toastMsg('Kontakt verloren — SUCHE läuft. Bleib versteckt!',true);
+  toastMsg('Kontakt verloren — SUCHE läuft. Suchgebiet ist auf der Karte markiert!',true);
+  for(const h of humans){
+   if(h.dead||h.faction!=='cop'||h.state!=='combat')continue;
+   h.target=null;
+   h.lastSeen=lastKnownPos?{x:lastKnownPos.x+rand(-20,20),z:lastKnownPos.z+rand(-20,20)}:null;
+  }
  }else if(huntPhase==='suche'){
   searchT+=dt;
   searchAssignT-=dt;
   if(searchAssignT<=0&&lastKnownPos){
    searchAssignT=3;
    const rr=searchRadius();
+   let bld=null;
+   if(S.wanted>=4){
+    const cand=[];
+    for(const c of colliders){
+     if(c.h<2.5)continue;
+     const cx=(c.minX+c.maxX)/2;
+     if(d2(cx,c.minZ,lastKnownPos.x,lastKnownPos.z)<22500){cand.push([cx,c.minZ-2.2]);if(cand.length>30)break;}
+    }
+    if(cand.length)bld=cand[randi(0,cand.length-1)];
+   }
    for(const h of humans){
     if(h.dead||h.faction!=='cop')continue;
-    if(d2(h.pos.x,h.pos.z,lastKnownPos.x,lastKnownPos.z)<250*250){
-     h.lastSeen={x:lastKnownPos.x+rand(-rr,rr),z:lastKnownPos.z+rand(-rr,rr)};
+    if(d2(h.pos.x,h.pos.z,lastKnownPos.x,lastKnownPos.z)<62500){
+     h.target=null;h.state='combat';
+     h.lastSeen=bld&&Math.random()<.4?{x:bld[0]+rand(-2,2),z:bld[1]}:{x:lastKnownPos.x+rand(-rr,rr),z:lastKnownPos.z+rand(-rr,rr)};
     }
    }
   }
-  if(searchT>12+S.wanted*7){
-   huntPhase='none';lastKnownPos=null;heat=0;updateWantedFromHeat();
-   toastMsg('FAHNDUNG ENDET — du bist entkommen!',true);
+  recogDecayT-=dt;
+  if(recogDecayT<=0){
+   recogDecayT=10;
+   if(S.recog){
+    S.recog.conf=(S.recog.conf||1)*.88;
+    if(S.recog.conf<.3){S.recog=null;toastMsg('Täterbeschreibung zu ungenau — Fahrzeug wird nicht mehr gesucht');}
+   }
+  }
+  if(searchT>(12+S.wanted*7)*Math.max(.4,hideFactor)){
+   huntPhase='none';lastKnownPos=null;crimePos=null;heat=0;S.recog=null;updateWantedFromHeat();
+   toastMsg('FAHNDUNG ENDET — die Suche wird eingestellt!',true);
    addXP(40);
   }
  }else{
   S.wantedT+=dt;
-  if(S.wantedT>8)heat=Math.max(0,heat-dt*(.6+S.wantedT*.03));
+  if(S.wantedT>8)heat=Math.max(0,heat-dt*(.6+S.wantedT*.03)*hideFactor);
   updateWantedFromHeat();
   if(S.wanted<=0){huntPhase='none';toastMsg('Fahndung beendet');S.wantedT=0;}
  }
+ const anchor=(huntPhase==='suche'&&lastKnownPos)?lastKnownPos:{x:P.pos.x,z:P.pos.z};
  copSpawnT-=dt;
  let activeCops=0;
- for(const h of humans)if(!h.dead&&h.faction==='cop'&&d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<250)activeCops++;
+ for(const h of humans)if(!h.dead&&h.faction==='cop'&&d2(h.pos.x,h.pos.z,anchor.x,anchor.z)<62500)activeCops++;
  if(copSpawnT<=0&&activeCops<Math.min(12,S.wanted*2+2)){
-  copSpawnT=Math.max(3,7-S.wanted);
+  copSpawnT=Math.max(3,8-S.wanted);
   const ang=rand(0,6.28),dd=rand(90,150);
-  let sx=P.pos.x+Math.cos(ang)*dd,sz=P.pos.z+Math.sin(ang)*dd;
+  let sx=anchor.x+Math.cos(ang)*dd,sz=anchor.z+Math.sin(ang)*dd;
   const nr=nearRoad(sx,sz,30);
   if(nr){sx=nr[0];sz=nr[1];}
-  if(S.wanted>=5&&Math.random()<.4){
-   const van=spawnVehicle('swat',sx,sz,rand(0,6.28));
+  if(S.wanted>=4&&Math.random()<.4){
+   spawnVehicle('swat',sx,sz,rand(0,6.28));
    for(let i=0;i<2;i++){
     const sw=new Human('swat',sx+rand(-3,3),sz+rand(-3,3));
-    sw.lastSeen={x:P.pos.x,z:P.pos.z};sw.state='combat';sw.target='P';
+    sw.lastSeen={x:anchor.x,z:anchor.z};sw.state='combat';
    }
    swatT=20;
   }else{
    const n=Math.min(2,S.wanted);
    for(let i=0;i<n;i++){
     const c=new Human('cop',sx+rand(-3,3),sz+rand(-3,3));
-    c.lastSeen={x:P.pos.x,z:P.pos.z};c.state='combat';c.target='P';
+    c.lastSeen={x:anchor.x,z:anchor.z};c.state='combat';
    }
    if(Math.random()<.5)spawnVehicle('police',sx+3,sz,rand(0,6.28));
   }
  }
- if(S.wanted>=3){
+ if(S.wanted>=2){
   roadblockT-=dt;
-  if(roadblockT<=0){roadblockT=28;spawnRoadblock();}
+  if(roadblockT<=0){
+   roadblockT=S.wanted>=4?18:28;
+   spawnRoadblock(anchor.x,anchor.z);
+   if(S.wanted>=4)spawnRoadblock(anchor.x,anchor.z);
+  }
  }
  radioT-=dt;
  if(radioT<=0){
-  radioT=rand(14,24);
-  const calls=['FUNK: Alle Einheiten, Verdächtiger im Bereich '+Math.round(P.pos.x/100)*100+'/'+Math.round(P.pos.z/100)*100,
-   'FUNK: Verstärkung angefordert, Fahnung läuft','FUNK: Zeugen beschreiben den Täter','FUNK: Sperre einrichten, er kommt vorbei'];
+  radioT=rand(12,20);
+  const gx=Math.round((lastKnownPos?lastKnownPos.x:P.pos.x)/100)*100,gz=Math.round((lastKnownPos?lastKnownPos.z:P.pos.z)/100)*100;
+  let calls=huntPhase==='suche'?[
+   'FUNK: Suchgebiet '+gx+'/'+gz+' absuchen',
+   'FUNK: Zeugenbefragung läuft im Bereich '+gx+'/'+gz,
+   'FUNK: Verdächtiger nicht gefunden — Suche ausweiten'
+  ]:[
+   'FUNK: Verfolgung läuft, Position '+gx+'/'+gz,
+   'FUNK: Verstärkung angefordert, Fahndung läuft',
+   'FUNK: Zeugen beschreiben den Täter'
+  ];
+  if(S.recog&&(S.recog.conf||1)>.4)calls.push('FUNK: Auf gesuchtes Fahrzeug achten: '+S.recog.name);
+  if(S.wanted>=2)calls.push('FUNK: Sperre einrichten, er kommt vorbei');
+  if(S.wanted>=3)calls.push('FUNK: Luftunterstützung im Anflug','FUNK: Fahrzeugerkennung aktiv, alle Einheiten Funkkontakt');
+  if(S.wanted>=4)calls.push('FUNK: SEK rückt aus — Gebäude absuchen','FUNK: Großräumige Absperrung, Tür an Tür suchen');
+  if(S.wanted>=5)calls.push('FUNK: ALLE EINHEITEN — landesweite Fahndung, Verdächtiger ist schwer bewaffnet');
   toastMsg(calls[randi(0,calls.length-1)]);
  }
- if(S.wanted>=4&&!policeHeli)spawnPoliceHeli();
+ if(S.wanted>=3&&!policeHeli&&heliSpawnedFor<S.wanted){spawnPoliceHeli();heliSpawnedFor=S.wanted;}
+ if(S.wanted>=5&&!policeHeli){heliCd-=dt;if(heliCd<=0){spawnPoliceHeli();heliCd=20;}}
  if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=25;
   const ang=rand(0,6.28);
   const van=spawnVehicle('swat',P.pos.x+Math.cos(ang)*130,P.pos.z+Math.sin(ang)*130,rand(0,6.28));
   for(let i=0;i<3;i++){
    const sw=new Human('swat',van.pos.x+rand(-3,3),van.pos.z+rand(-3,3));
-   sw.lastSeen={x:P.pos.x,z:P.pos.z};sw.state='combat';sw.target='P';
+   sw.lastSeen={x:P.pos.x,z:P.pos.z};sw.state='combat';
   }
  }}
 }
@@ -3516,13 +3688,21 @@ function drawBigMap(){
   c.beginPath();c.arc((cp.x+W)*sc,(cp.z+W)*sc,8,0,6.28);c.stroke();
   c.fillStyle=c.strokeStyle;c.font='8px monospace';c.fillText(cp.name,(cp.x+W)*sc+10,(cp.z+W)*sc);
  }
+ if(S.wanted>0&&lastKnownPos&&huntPhase==='suche'){
+  c.strokeStyle='rgba(255,80,60,.9)';
+  c.setLineDash([6,4]);c.lineWidth=2;
+  c.beginPath();c.arc((lastKnownPos.x+W)*sc,(lastKnownPos.z+W)*sc,searchRadius()*sc,0,6.28);c.stroke();
+  c.setLineDash([]);
+  c.fillStyle='rgba(255,120,90,.95)';c.font='bold 11px monospace';
+  c.fillText('SUCHGEBIET',(lastKnownPos.x+W)*sc-36,(lastKnownPos.z+W)*sc-searchRadius()*sc-5);
+ }
  const m=missionMarkerPos();
  if(m){
   c.fillStyle=m.col;
   c.beginPath();c.moveTo((m.x+W)*sc,(m.z+W)*sc-10);c.lineTo((m.x+W)*sc-7,(m.z+W)*sc+5);c.lineTo((m.x+W)*sc+7,(m.z+W)*sc+5);c.fill();
  }
  c.fillStyle='#ffd24a';
- c.save();c.translate((P.pos.x+W)*sc,(P.pos.z+W)*sc);c.rotate(Math.PI-P.yaw);
+ c.save();c.translate((P.pos.x+W)*sc,(P.pos.z+W)*sc);c.rotate(-P.yaw);
  c.beginPath();c.moveTo(0,-8);c.lineTo(-5,5);c.lineTo(5,5);c.fill();c.restore();
 }
 addEventListener('keydown',e=>{
@@ -3542,7 +3722,7 @@ function updateHUD(dt){
  hudEls.lvl.textContent='LEVEL '+S.level+' · XP '+S.xp+(S.skillPts>0?' · +'+S.skillPts+' SP [K]':'');
  if(S.wanted>0){
   const tag=huntPhase==='jagd'?'⟨JAGD⟩ ':huntPhase==='suche'?'⟨SUCHE⟩ ':'';
-  hudEls.wanted.textContent=tag+'★'.repeat(S.wanted)+'☆'.repeat(5-S.wanted);
+  hudEls.wanted.textContent=tag+'★'.repeat(S.wanted)+'☆'.repeat(5-S.wanted)+(S.recog&&(S.recog.conf||1)>.4?' · FAHRZEUG GESUCHT':'');
   if(huntPhase==='suche'){hudEls.wanted.style.opacity=(Math.floor(nowT*2.5)%2)?.3:1;hudEls.wanted.style.color='#ffd24a';}
   else{hudEls.wanted.style.opacity=1;hudEls.wanted.style.color=huntPhase==='jagd'?'#ff5a4a':'';}
  }else{hudEls.wanted.textContent='';hudEls.wanted.style.opacity=1;hudEls.wanted.style.color='';}
@@ -3556,7 +3736,7 @@ function updateHUD(dt){
   document.getElementById('vstats').textContent=Math.round(Math.abs(v.speed)*3.6)+' KM/H · SPRIT '+Math.round(v.fuel/v.cfg.fuel*100)+'% · ZUSTAND '+Math.round(v.hp/v.cfg.hp*100)+'%';
  }else vp.style.display='none';
  const dirs=['N','NO','O','SO','S','SW','W','NW'];
- const bearing=Math.atan2(Math.sin(P.yaw),-Math.cos(P.yaw));
+ const bearing=Math.atan2(-Math.sin(P.yaw),Math.cos(P.yaw));
  let deg=(bearing*180/Math.PI+360)%360;
  const ci=Math.round(deg/45)%8;
  const compassIn=document.getElementById('compassIn');
@@ -3612,7 +3792,7 @@ function updateMinimap(){
   mmCtx.stroke();
  }
  mmCtx.fillStyle='#ffd24a';
- mmCtx.save();mmCtx.translate(100,100);mmCtx.rotate(Math.PI-P.yaw);
+ mmCtx.save();mmCtx.translate(100,100);mmCtx.rotate(-P.yaw);
  mmCtx.beginPath();mmCtx.moveTo(0,-6);mmCtx.lineTo(-4,4);mmCtx.lineTo(4,4);mmCtx.fill();
  mmCtx.restore();
  mmCtx.restore();
@@ -3699,7 +3879,7 @@ function updatePlayer(dt){
   return;
  }
  if(menuOpen)return;
- const fwdX=Math.sin(P.yaw),fwdZ=Math.cos(P.yaw);
+ const fwdX=-Math.sin(P.yaw),fwdZ=-Math.cos(P.yaw);
  let mx=0,mz=0;
  if(keys.KeyW){mx+=fwdX;mz+=fwdZ;}
  if(keys.KeyS){mx-=fwdX;mz-=fwdZ;}

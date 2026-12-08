@@ -16,10 +16,10 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **Munition & Medkits in der Welt:** Kisten an Militärstandorten, Tankstellen, im Bunker und am Straßenrand — aufnehmen mit Draufgehen (respawnen nach 45 s)
 - **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
 - **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht; Gangs überfallen Zivilisten, kämpfen gegen Armee um Kontrollpunkte
-- **Polizei — Fahndung wie in GTA VI:** 3 Phasen — ⟨JAGD⟩ (rot: sie sehen dich, Verfolgung), ⟨SUCHE⟩ (gelb blinkend: Kontakt verloren, Cops durchkämmen dein zuletzt bekanntes Gebiet, schrumpfender Suchkreis auf der Minimap), ⟨ENTKOMMEN⟩ (Suchtimer überleben → Fahndung erlischt + XP). Straßensperren ab 3★, Hubschrauber ab 4★, SWAT ab 5★, Polizeifunk, Zeugen-Notrufe, Verhaftung → Gefängnis, Strafe zahlen
+- **Polizei — Fahndung wie in GTA VI (komplett überarbeitet):** Die Polizei weiß NICHT magisch, wo du bist — sie sammelt Informationen. ⟨JAGD⟩ (rot: Sichtkontakt, Verfolgung), ⟨SUCHE⟩ (gelb blinkend: nur der letzte bekannte Standort ist bekannt, Cops durchkämmen das Suchgebiet, Suchkreis auf Minimap UND großer Karte markiert, schrumpft mit der Zeit). **Zeugensystem:** Nur NPCs mit Sichtkontakt melden Verbrechen — je nach Persönlichkeit fliehen sie, verstecken sich, FILMEN mit dem Handy, rufen die Polizei, leisten Erste Hilfe oder geraten in Panik. Ohne Zeugen bleibt ein Verbrechen nicht gemeldet (nur 30 % späte Meldung). **Fahrzeugerkennung:** Bei Verbrechen im Fahrzeug merkt sich die Polizei Typ + Farbe — gesuchte Fahrzeuge werden auch aus der Distanz erkannt (HUD: „FAHRZEUG GESUCHT"), Fahrzeugwechsel erschwert die Erkennung, **Umlackieren in der Werkstatt ($300)** verwirft sie. **Verstecken:** Wald, Tunnel, unter Brücken, zwischen Fahrzeugen und geduckt verschlechtern die Polizeisicht und beschleunigen das Entkommen (Faktor bis 0.5). **Stufen:** 1★ Zeugen rufen, einzelne Streifen zum Tatort · 2★ mehr Streifen + Straßensperren · 3★ Hubschrauber (kreist Suchgebiet ab) + Funk + Fahrzeugerkennung · 4★ SEK + Doppel-Sperren + Gebäude-Durchsuchung · 5★ max. SEK, permanente Luftunterstützung (respawnt), landesweite Fahndung. Such-API: Cops werden am TATORT/letzten Standort stationiert, nicht am Spieler
 - **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenhaus
 - **Neue Läden:** Café (Essen/Kaffee), Apotheke (Medkits, Adrenalin-Laufboost), Elektro (Handy → Notruf-Heilung überall, Tarnanzug), Pfandleihe (Beute verkaufen, Gebrauchtware), Casino (Black Jack)
-- **Läden ausrauben:** Kasse an Waffenladen/Café/Apotheke leeren → sofort 3 Sterne, Polizei rückt an, FLÜCHTE bis die Fahndung erlischt — dann ist die Beute sicher
+- **Läden ausrauben:** Kasse an Waffenladen/Café/Apotheke leeren → Fahndung (Zeugen abhängig!), Polizei fährt zum Tatort und SUCHT dich — flüchte, versteck dich oder umlackiere, bis die Fahndung erlischt
 - **Jobs (J):** Taxifahrer, Lieferfahrer, Busfahrer, Militärkontrakt, Pilot, **Mechaniker** (Pannendienst), **Sanitäter** (Notfallrettung), **Kriminell** (Geldtransporter abfangen)
 - **STRIKE-Modus (aus OPEN STRIKE):** Miliz-Camp im Osten — Wellen-basierte Camp-Räumungen (Welle 1–8, steigende Gegnerzahl & Belohnung), Patrouillen-KI, Munitionskisten vor Ort, Rex deckt dich
 - **Verbrechen:** **Banküberfall** (Alarm, 4 Sterne, $3000, Flucht zum Bunker), Geldtransport-Raub, Schwarzmarkt-Beuteverkauf, Autodiebstahl
@@ -42,7 +42,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 ## Standardbelegung
 | Taste | Aktion |
 |---|---|
-| WASD | Bewegen |
+| WASD | Bewegen (kamerarelativ: W = wohin du schaust) |
 | Maus | Umsehen / Zielen (RMB) / Feuern (LMB) |
 | Shift | Sprinten · Atem anhalten (Scope) |
 | Space / C | Springen · Ducken — Heli: hoch/runter — Flugzeug: steigen/sinken |
