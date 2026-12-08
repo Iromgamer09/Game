@@ -127,3 +127,23 @@ Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Ma
 - F4: Statistik-Overlay (Level, Kills, Münzen, Kisten, Artefakte, Tag)
 - Headbob beim Laufen, 6 neue Fenstertextur-Varianten
 - Bugfix: FPS-Anzeige-Element (F3) fehlte im DOM → Crash im Browser behoben
+## Update 3 — Bugfixes + Fahrzeuge komplett überarbeitet
+
+### Behobene Bugs
+- **CRASH-FIX:** Sanitäter (`medic`) fehlte in der NPC-Konfiguration (HCFG) — sobald ein gerufener Sanitäter in einen Kampf geriet, stürzte die gesamte Spielloop ab
+- **Memory-Leak:** zerstörte Fahrzeuge wurden nie aus der Szene entfernt → Aufräum-System (Wracks > 140 m, verwaiste Polizeifahrzeuge > 400 m, alle 2 s, unabhängig vom Fahndungslevel)
+- Hubschrauber: Totcode entfernt; Heli schwebt nicht mehr ewig ohne Piloten (steigt ab, wenn niemand fliegt)
+- Spielfahrzeug-Kamera kollidiert jetzt mit Gebäuden (clippt nicht mehr durch Wände)
+- Schadensrauchen war absolut (hp<15) — Panzer (600 hp) rauchte nie; jetzt relativ zum Maximalwert (30 % / 15 %)
+- Flugzeug konnte am Boden nicht lenken — jetzt Taxi-Lenken geschwindigkeitsabhängig
+- Jetski/Boot konnte ungestraft über Land fahren — jetzt Rumpfschaden am Strand
+- Toter Code im `vehiclesById`-Set entfernt
+
+### Fahrzeug-Überarbeitung
+- **Massenphysik:** Fahrzeug-Fahrzeug-Kollisionen sind massengewichtet (Panzer schießt Limousine weg, umgekehrt kaum); schwere Fahrzeuge prallen härter von Wänden ab
+- **Panzerpanzerung:** Panzer nimmt 65 % weniger Schaden
+- **Visuelles Leben:** Vorderräder lenken sichtbar mit, Motorräder lehnen in Kurven, Heli-Rotor dreht lastabhängig, Flugzeugpropeller dreht drosselabhängig, Heli Banking bei Kurven
+- **Handling:** Handbrems-Drift für Sportwagen/Rallye/Muscle (längeres Rutschen), sanfte Heli-Geschwindigkeitsregelung statt ruckelndem Setzen
+- **Sound:** Motorsound pro Fahrzeugklasse (LKW tief, Sportwagen hoch + offener Filter)
+- **Boot-Kielwasser:** Gischt-Partikel hinter schnellen Booten
+- **Tankwarnung:** Warnung bei unter 15 % Sprit
