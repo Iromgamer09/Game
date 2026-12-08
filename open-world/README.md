@@ -55,6 +55,9 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 | P | Handy öffnen (im Elektroladen kaufen) |
 | F2 / F3 | Screenshot · FPS-Anzeige |
 | [ / ] | Minimap-Zoom |
+| R (im Fahrzeug) | Radiostation wechseln (3 Sender) |
+| H (im Fahrzeug) | Hupen |
+| F4 | Statistik-Overlay |
 
 ## Technik
 Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Mapping**, Himmelskuppel-Shader (Farbverlauf + Sonnenglühen), ziehende Wolken, Mond, Sterne, Schatten (2048), Terrain-Noise-Textur, animiertes Wasser, InstancedMesh für Bäume/Laternen, WebAudio-synthetisierte Sounds, Höhefeld-Terrain (180×180) mit Brücken-/Tunnel-Overrides, AABB-Kollision, raycast-basierte Ballistik.
@@ -95,3 +98,32 @@ Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Ma
 - Buff-System: Vitamin-Drinks (+25 max HP), Schmerzmittel (−30 % erlittener Schaden), Espresso (+25 % Tempo + Regeneration), Nachtsicht — alles mit Ablauf-Timer
 - Kopfschuss-Bestätigungston, Nachtsicht-Belichtung
 - Alle Funde (Münzen, Kisten, Notizen) werden mit F5 gespeichert
+
+## Update 2 — über 200 weitere Dinge
+
+**Welt-Deko (97 neue Objekte)**
+- 15 Mülleimer — durchsuchbar (Kleingeld, Fundstücke)
+- 15 Hydranten, 12 Parkuhren, 12 Wegweiser mit 36 Ziel-Angaben
+- 8 Hafencontainer (begehbar-vermassert, farbig), 6 Pavillons, 4 Wassertürme
+- 5 neue Werbetafeln mit gezeichneten Anzeigen (Canvas-Texturen)
+- 6 Zelte im Wald, 4 Lagerfeuer mit Flacker-Licht — **Ausruhen = 12s Regeneration**
+
+**Natur & Tiere (357)**
+- 300 zusätzliche Kiefern in 2 neuen Bergregionen (instanced, taugen jetzt auch als Versteck)
+- 2 Möwenschwärme (12 Vögel) über dem Hafen
+- 8 streunende Hunde (bellen in der Nähe), 6 Katzen am Markt (schlafen nachts)
+- 20 archäologische Grabstellen: ausgraben → 8 Artefakt-Typen, seltene Goldmünzen (+$250), Verkauf in der Pfandleihe ($90/Stück)
+- 5 neue Einmal-Verstecke (Bauwagen, Chemietransport, Schmuggler-Fass, Hochsitz, U-Boot-Rest)
+
+**Neue Läden & Artikel (16)**
+- **Bäckerei Krumme**: Brezel, Brot, Croissant, Apfelstrudel, Milchkaffee, Leberkässemmel
+- **Sport & Outdoor**: Schutzweste (+35), **Tarnnetz (90s −15 % Polizei-Sicht)**, Energie-Gel, Wanderstiefel, Trinkflasche, Fernglas (POI-Richtung + Distanz)
+
+**Ereignisse, Jobs, Wetter (21)**
+- 5 neue Zufallsereignisse: Hirschherde, Feuerwerk über dem Markt, Militärkonvoi-Eskorte, Graffiti-Sprüher, Straßenmusikanten (Trinkgeld)
+- 3 neue Jobs: **Jagdaufseher** (Wildschützen stellen), **Geheimkurier** (Paket + 2★ Fahndung beim Abholen), **Engel der Straße** (zweistufige Pannenhilfe: Kanister füllen → betanken)
+- Neues Wetter: **Hagel** (Partikel, Sound, Himmel, HUD)
+- Hupe [H] und **3 Radiostationen** [R] im Fahrzeug
+- F4: Statistik-Overlay (Level, Kills, Münzen, Kisten, Artefakte, Tag)
+- Headbob beim Laufen, 6 neue Fenstertextur-Varianten
+- Bugfix: FPS-Anzeige-Element (F3) fehlte im DOM → Crash im Browser behoben
