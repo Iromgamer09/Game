@@ -168,6 +168,8 @@ sun.shadow.camera.far=500;sun.shadow.bias=-0.0004;
 scene.add(sun);scene.add(sun.target);
 const SUNDIR=V3(0.4,0.8,0.3).normalize();
 const stormLight=new THREE.AmbientLight(0xffffff,0);scene.add(stormLight);
+const headlights=[0,1].map(()=>{const l=new THREE.PointLight(0xffeebb,0,26);scene.add(l);return l;});
+const lampLight=new THREE.PointLight(0xffe9a8,0,26);scene.add(lampLight);
 const skyDome=(()=>{
  const mat=new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
@@ -269,6 +271,17 @@ function updateSky(dt){
   hemi.intensity=.3+dayF*.62;
   if(isNight()){sun.position.set(P.pos.x-100,180,P.pos.z+60);sun.intensity=.12;}
   lampGlowMat.emissiveIntensity=isNight()?1.2:0.05;
+  const wEmi=isNight()?.95:.05;
+  for(const wm of winMats)wm.emissiveIntensity=wEmi;
+  if(isNight()){
+   let best=null,bd=900;
+   for(const lp of lampPts){
+    const dd=d2(lp[0],lp[1],P.pos.x,P.pos.z);
+    if(dd<bd){bd=dd;best=lp;}
+   }
+   if(best){lampLight.position.set(best[0],best[2]+6,best[1]);lampLight.intensity=.95;}
+   else lampLight.intensity=0;
+  }else lampLight.intensity=0;
   stars.material.opacity=clamp(1-dayF*2,0,1);
   if(nowT>weatherUntil){
     const opts=['clear','clear','clear','rain','fog','storm'];
@@ -432,6 +445,7 @@ function box(w,h,d,mat,x,y,z,ry){
   m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
 }
 const WINTEX=[];
+const winMats=[];
 (function makeWindowTextures(){
  const bases=[['#2a3340','#ffd98a'],['#3a3f46','#bfe3ff'],['#4a4038','#ffe2b0'],['#252c38','#d8ffe0']];
  for(const[base,lit]of bases){
@@ -454,6 +468,8 @@ function addBuilding(x,z,w,d,h,mat,y0){
    const t=WINTEX[randi(0,WINTEX.length-1)].clone();t.needsUpdate=true;
    t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/3.2)));
    m2=new THREE.MeshLambertMaterial({color:0xffffff,map:t});
+   m2.emissive=new THREE.Color(0xffffff);m2.emissiveMap=t;m2.emissiveIntensity=0;
+   winMats.push(m2);
    const ac=new THREE.Mesh(new THREE.BoxGeometry(Math.min(3,w*.2),1,Math.min(2.4,d*.2)),new THREE.MeshLambertMaterial({color:0x8a8f96}));
    ac.position.set(x+rand(-w*.25,w*.25),y0+h+.5,z+rand(-d*.25,d*.25));ac.castShadow=true;scene.add(ac);
    if(h>14){
@@ -605,6 +621,7 @@ function nearTree(x,z,r){
   }
   return false;
 }
+let lampPts=[];
 (function lamps(){
   const poleG=new THREE.CylinderGeometry(.12,.16,6.5,6),headG=new THREE.BoxGeometry(1.5,.24,.5);
   const pts=[];
@@ -623,6 +640,7 @@ function nearTree(x,z,r){
     M.makeTranslation(p[0],p[2]+6.5,p[1]);heads.setMatrixAt(i,M);
   });
   scene.add(poles);scene.add(heads);
+  lampPts=pts;
 })();
 Object.assign(poi,{hospital:[-40,-300],police:[60,-300],baseG:[-598,-560],base:[-750,-650],bunker:[-150,-762],dealer:[40,-238],market:[-20,20],gunshop:[-60,-40],blackmarket:[-230,350],airport:[700,-250],harbor:[650,480]});
 function shopBuilding(x,z,w,d,label,ry,roofMat){
@@ -2318,8 +2336,11 @@ function spawnRoadblock(){
  toastMsg('STRAßENSPERRE ERRICHTET');
 }
 let policeSeenT=0,policeSeen=false;
+let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0;
+const searchRadius=()=>Math.max(10,140-searchT*5);
 function updatePolice(dt){
  if(S.wanted<=0){
+  huntPhase='none';lastKnownPos=null;
   heat=Math.max(0,heat-dt);
   roadblockT=0;
   if(policeHeli&&!policeHeli.destroyed)policeHeliUpdate(policeHeli,dt);
@@ -2353,12 +2374,38 @@ function updatePolice(dt){
   if(policeHeli&&!policeHeli.destroyed&&d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z)<90)policeSeen=true;
   seen=policeSeen;
  }
- if(!seen){
+ if(seen){
+  if(huntPhase==='suche')toastMsg('ENTDECKT! Sie sehen dich — JAGD!',true);
+  huntPhase='jagd';
+  lastKnownPos={x:P.pos.x,z:P.pos.z};
+  searchT=0;S.wantedT=0;
+ }else if(huntPhase==='jagd'&&S.wanted>0){
+  huntPhase='suche';searchT=0;searchAssignT=0;
+  toastMsg('Kontakt verloren — SUCHE läuft. Bleib versteckt!',true);
+ }else if(huntPhase==='suche'){
+  searchT+=dt;
+  searchAssignT-=dt;
+  if(searchAssignT<=0&&lastKnownPos){
+   searchAssignT=3;
+   const rr=searchRadius();
+   for(const h of humans){
+    if(h.dead||h.faction!=='cop')continue;
+    if(d2(h.pos.x,h.pos.z,lastKnownPos.x,lastKnownPos.z)<250*250){
+     h.lastSeen={x:lastKnownPos.x+rand(-rr,rr),z:lastKnownPos.z+rand(-rr,rr)};
+    }
+   }
+  }
+  if(searchT>12+S.wanted*7){
+   huntPhase='none';lastKnownPos=null;heat=0;updateWantedFromHeat();
+   toastMsg('FAHNDUNG ENDET — du bist entkommen!',true);
+   addXP(40);
+  }
+ }else{
   S.wantedT+=dt;
   if(S.wantedT>8)heat=Math.max(0,heat-dt*(.6+S.wantedT*.03));
   updateWantedFromHeat();
-  if(S.wanted<=0){toastMsg('Fahndung verloren — du bist untergetaucht');S.wantedT=0;}
- }else S.wantedT=0;
+  if(S.wanted<=0){huntPhase='none';toastMsg('Fahndung beendet');S.wantedT=0;}
+ }
  copSpawnT-=dt;
  let activeCops=0;
  for(const h of humans)if(!h.dead&&h.faction==='cop'&&d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z)<250)activeCops++;
@@ -2409,7 +2456,7 @@ function payFine(){
  const fine=S.wanted*350;
  if(S.wanted<=0){toastMsg('Keine Fahndung offen');return;}
  if(S.money<fine){toastMsg('Strafe $'+fine+' — nicht genug Geld');return;}
- S.money-=fine;S.wanted=0;heat=0;S.wantedT=0;
+ S.money-=fine;S.wanted=0;heat=0;S.wantedT=0;huntPhase='none';lastKnownPos=null;
  toastMsg('Strafe gezahlt: $'+fine);
  clickSfx(900,.25);
 }
@@ -3188,7 +3235,12 @@ function updateHUD(dt){
  hudEls.invMed.textContent=S.inv.medkit;
  hudEls.cash.textContent='$ '+Math.round(S.money);
  hudEls.lvl.textContent='LEVEL '+S.level+' · XP '+S.xp+(S.skillPts>0?' · +'+S.skillPts+' SP [K]':'');
- hudEls.wanted.textContent=S.wanted>0?'★'.repeat(S.wanted)+'☆'.repeat(5-S.wanted):'';
+ if(S.wanted>0){
+  const tag=huntPhase==='jagd'?'⟨JAGD⟩ ':huntPhase==='suche'?'⟨SUCHE⟩ ':'';
+  hudEls.wanted.textContent=tag+'★'.repeat(S.wanted)+'☆'.repeat(5-S.wanted);
+  if(huntPhase==='suche'){hudEls.wanted.style.opacity=(Math.floor(nowT*2.5)%2)?.3:1;hudEls.wanted.style.color='#ffd24a';}
+  else{hudEls.wanted.style.opacity=1;hudEls.wanted.style.color=huntPhase==='jagd'?'#ff5a4a':'';}
+ }else{hudEls.wanted.textContent='';hudEls.wanted.style.opacity=1;hudEls.wanted.style.color='';}
  const h=hours(),hh=Math.floor(h),mm=Math.floor(h%1*60);
  hudEls.clock.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+(weather==='clear'?'KLAR':weather==='rain'?'REGEN':weather==='fog'?'NEBEL':'GEWITTER');
  const v=P.inVehicle;
@@ -3244,6 +3296,15 @@ function updateMinimap(){
   const[mx,my]=w2m(m.x,m.z);
   mmCtx.fillStyle=m.col;
   mmCtx.beginPath();mmCtx.moveTo(mx,my-6);mmCtx.lineTo(mx-5,my+4);mmCtx.lineTo(mx+5,my+4);mmCtx.fill();
+ }
+ if(huntPhase!=='none'&&lastKnownPos){
+  const[cx2,cy2]=w2m(lastKnownPos.x,lastKnownPos.z);
+  mmCtx.strokeStyle=huntPhase==='jagd'?'rgba(255,90,74,.95)':'rgba(255,210,74,.95)';
+  mmCtx.lineWidth=2;
+  mmCtx.beginPath();
+  if(huntPhase==='jagd')mmCtx.arc((P.pos.x-P.pos.x)*sc+100,(P.pos.z-P.pos.z)*sc+100,7,0,6.28);
+  else mmCtx.arc(cx2,cy2,searchRadius()*sc,0,6.28);
+  mmCtx.stroke();
  }
  mmCtx.fillStyle='#ffd24a';
  mmCtx.save();mmCtx.translate(100,100);mmCtx.rotate(Math.PI-P.yaw);
@@ -3305,6 +3366,16 @@ function updatePlayer(dt){
    }
   }
   P.pos.copy(v.pos);
+  {
+   const night=isNight();
+   for(let i=0;i<2;i++){
+    const hl=headlights[i],off=i?1:-1;
+    if(night&&!v.destroyed&&v.type!=='boat'){
+     hl.position.set(v.pos.x+Math.sin(v.heading)*2.4+Math.cos(v.heading)*off*.8,v.pos.y+.85,v.pos.z+Math.cos(v.heading)*2.4-Math.sin(v.heading)*off*.8);
+     hl.intensity=1.15;
+    }else hl.intensity=0;
+   }
+  }
   const fwd=V3(Math.sin(v.heading),0,Math.cos(v.heading));
   const camTgt=v.pos.clone().add(fwd.multiplyScalar(-(7+v.r*1.6))).add(V3(0,3+v.cfg.camH,0));
   const gy=groundY(camTgt.x,camTgt.z)+.6;
@@ -3378,6 +3449,7 @@ function loop(){
  const now=performance.now();
  let dt=Math.min(.05,(now-last)/1000);
  last=now;
+ nowT=now/1000;
  worldT+=dt*24;
  updateSky(dt);
  if(P.jailT>0){

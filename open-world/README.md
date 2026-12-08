@@ -15,7 +15,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **Munition & Medkits in der Welt:** Kisten an Militärstandorten, Tankstellen, im Bunker und am Straßenrand — aufnehmen mit Draufgehen (respawnen nach 45 s)
 - **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
 - **Gegner-KI:** Soldaten/Gang/Cops/SWAT mit Sichtlinien, Aufschalten, Flanken, Rückzug, Alarmierung von Verbündeten; Rauch blockiert Sicht; Gangs überfallen Zivilisten, kämpfen gegen Armee um Kontrollpunkte
-- **Polizei:** 1–5 Sterne (Heat-System), Streifenwagen, Straßensperren ab 3★, Polizeihubschrauber ab 4★, SWAT ab 5★, Verhaftung → Gefängnis, Absitzen oder Strafe zahlen (Polizeistation), Abklingen beim Verstecken
+- **Polizei — Fahndung wie in GTA VI:** 3 Phasen — ⟨JAGD⟩ (rot: sie sehen dich, Verfolgung), ⟨SUCHE⟩ (gelb blinkend: Kontakt verloren, Cops durchkämmen dein zuletzt bekanntes Gebiet, schrumpfender Suchkreis auf der Minimap), ⟨ENTKOMMEN⟩ (Suchtimer überleben → Fahndung erlischt + XP). Straßensperren ab 3★, Hubschrauber ab 4★, SWAT ab 5★, Polizeifunk, Zeugen-Notrufe, Verhaftung → Gefängnis, Strafe zahlen
 - **Wirtschaft:** Waffen-/Fahrzeug-/Immobilienhandel, Schwarzmarkt (Schalldämpfer, Beuteverkauf), Tanken, Werkstatt, Krankenhaus
 - **Neue Läden:** Café (Essen/Kaffee), Apotheke (Medkits, Adrenalin-Laufboost), Elektro (Handy → Notruf-Heilung überall, Tarnanzug), Pfandleihe (Beute verkaufen, Gebrauchtware), Casino (Black Jack)
 - **Läden ausrauben:** Kasse an Waffenladen/Café/Apotheke leeren → sofort 3 Sterne, Polizei rückt an, FLÜCHTE bis die Fahndung erlischt — dann ist die Beute sicher
@@ -29,7 +29,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **Battlefield:** 3 Kontrollpunkte (Flagge + Ring), Armee- und Gang-Verstärkung, Rückeroberung, Belohnungen
 - **Hund:** Rex folgt dir, F befiehlt Angriff/Zurück
 - **UI:** Minimap, große Karte (M), Kompass, HP/Ausdauer/Weste, Munition, Geld, XP/Level, Skills (K), Fahndungssterne, Uhrzeit/Wetter, Auftragslog (TAB), Fahrzeuginfos
-- **Welt:** Tag-Nacht-Zyklus, Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne, Straßenlaternen, beleuchtete Hochhausfenster, Dach-Klimaanlagen, Fahrzeug-Skins (zufällige Lackierungen), mehr Zivilisten-Farben, Radio in Fahrzeugen
+- **Welt:** Tag-Nacht-Zyklus, dynamisches Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne + Mond, ziehende Wolken, Straßenlaternen mit echtem Lichtkegel bei Nacht, **leuchtende Hochhausfenster**, **Fahrzeug-Scheinwerfer**, Dach-Klimaanlagen, Fahrzeug-Skins, Radio in Fahrzeugen
 - **Speichern:** F5 speichern, F9 laden (localStorage, inkl. Sammlerstücke & Funde)
 - **Komfort:** Regeneration außerhalb von Kämpfen, C zum Ducken umschalten, Hinweis-Toasts beim Start
 
