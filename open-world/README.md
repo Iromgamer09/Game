@@ -147,3 +147,22 @@ Single-File, Three.js 0.160 (Module, CDN), WebGLRenderer mit **ACES-Film-Tone-Ma
 - **Sound:** Motorsound pro Fahrzeugklasse (LKW tief, Sportwagen hoch + offener Filter)
 - **Boot-Kielwasser:** Gischt-Partikel hinter schnellen Booten
 - **Tankwarnung:** Warnung bei unter 15 % Sprit
+
+## Update 4 — Fahndung + Polizei komplett überarbeitet
+
+### Kritische Fahndungs-Bugs behoben
+- **Detektions-Reichweite:** Polizei sah den Spieler bei Sichtlinie aus bis zu 4900 m statt 70 m (lineare Distanz wurde mit quadrierter Reichweite verglichen) — betrifft Fußstreifen, Hubschrauber und Fahrzeugerkennung; das Fahndungssystem ist jetzt fair und berechenbar
+- Zerstörter Polizeihubschrauber blockierte dauerhaft das Nachspawnen; Suchscheinwerfer blieb als Leiche in der Szene
+
+### Polizei-Einheiten & Fahrzeuge
+- **Echte Verfolgungsjagden:** Streifenwagen fahren jetzt mit KI-Fahrern (neuer `pursueAI`-Modus): verfolgen den Spieler über die Karte, rammen fliehende Fahrzeuge, bleiben bei fußnähe stehen und Beamte steigen aus (Fußverfolgung + Festnahme)
+- **Neues Fahrzeug: Polizei-SUV** (ab 3 Sternen im Einsatz, schneller, robuster)
+- **Blinkende Balkenleuchten:** rot/blau abwechselnd an allen Polizeifahrzeugen, Sperren-Fahrzeugen und im Einsatz
+- **Sirenen:** Zweiklang-Sirene mit Distanz-Lautstärke bei allen aktiven Polizeifahrzeugen
+- **Undercover-Zivilfahrzeuge** schließen sich nach der Entdeckung selbst der Verfolgung an
+- Beamte haben jetzt individuelle Einschätzungs-Werte (Sichtweite/Laufgeschwindigkeit variieren pro Cop)
+- Funkverkehr erweitert (Verfolgungsaufnahme, Suchscheinwerfer, Streifen auf Parkplätzen)
+- Aufräum-System räumt jetzt auch verwaiste KI-Polizeifahrzeuge ab
+
+### Polizeihubschrauber
+- **Nacht-Suchscheinwerfer:** echtes SpotLight + sichtbarer Lichtkegel, der den Spieler bzw. das Suchgebiet bei Nacht beleuchtet (Tag: aus), saubere Entsorgung bei Absturz/Abzug
