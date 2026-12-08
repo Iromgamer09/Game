@@ -32,6 +32,10 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **UI:** Minimap, große Karte (M), Kompass, HP/Ausdauer/Weste, Munition, Geld, XP/Level, Skills (K), Fahndungssterne, Uhrzeit/Wetter, Auftragslog (TAB), Fahrzeuginfos
 - **Welt:** Tag-Nacht-Zyklus, dynamisches Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne + Mond, ziehende Wolken, Straßenlaternen mit echtem Lichtkegel bei Nacht, **leuchtende Hochhausfenster**, **Fahrzeug-Scheinwerfer**, Dach-Klimaanlagen, Fahrzeug-Skins, Radio in Fahrzeugen
 - **Neu:** Verkehrsampeln mit echtem Schaltzyklus, Getränkeautomaten (E: $5 → Ausdauer + HP), **Neon-Lichtschilder** über allen Läden (nachts leuchtend), **Scharfschützen-Turm** über dem Zentrum (Feuerleiter aufs 20-m-Dach), kreisende Vogelschwärme bei Tag, rauchende Industrieschlote, Tageszähler in der HUD-Uhr
+- **Welt korrigiert:** Terrain-Bug behoben — Berge (bis ~150 m), See, Fluss und Hügel existieren jetzt wirklich; Stadt-Plateaus, Straßenkorridore und Brücken bleiben befahrbar
+- **Tierwelt & Schnee:** 10 Rehe in den Wäldern/Hügeln (fliehen vor dem Spieler), 3 Patrouillen-Boote auf dem Meer, **Schneewetter** mit Partikeln und weißem Himmel
+- **10. Waffe:** K-6 MAGNUM (Taste 0) — 70 Schaden, Chrom/Nussbaum-Skin, im Waffenhandel
+- **Neues Ereignis:** Fahrzeugbrand mit Flammen/Rauch, Unfallstelle sichern = Belohnung
 - **Speichern:** F5 speichern, F9 laden (localStorage, inkl. Sammlerstücke & Funde)
 - **Komfort:** Regeneration außerhalb von Kämpfen, C zum Ducken umschalten, Hinweis-Toasts beim Start
 
