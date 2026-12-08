@@ -381,9 +381,31 @@ function box(w,h,d,mat,x,y,z,ry){
   m.position.set(x,y,z);if(ry)m.rotation.y=ry;
   m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
 }
+const WINTEX=[];
+(function makeWindowTextures(){
+ const bases=[['#2a3340','#ffd98a'],['#3a3f46','#bfe3ff'],['#4a4038','#ffe2b0'],['#252c38','#d8ffe0']];
+ for(const[base,lit]of bases){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle=base;g.fillRect(0,0,128,128);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+   g.fillStyle=Math.random()<.35?lit:'rgba(255,255,255,0.06)';
+   g.fillRect(x*16+3,y*16+3,10,10);
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  WINTEX.push(t);
+ }
+})();
 function addBuilding(x,z,w,d,h,mat,y0){
   y0=y0!==undefined?y0:groundY(x,z);
-  const bld=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||WT[randi(0,2)]);
+  let m2=null;
+  if(!mat&&h>=8){
+   const t=WINTEX[randi(0,WINTEX.length-1)].clone();t.needsUpdate=true;
+   t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/3.2)));
+   m2=new THREE.MeshLambertMaterial({color:0xffffff,map:t});
+  }
+  const bld=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m2||mat||WT[randi(0,2)]);
   bld.position.set(x,y0+h/2,z);bld.castShadow=true;bld.receiveShadow=true;scene.add(bld);
   addCol(x-w/2,x+w/2,z-d/2,z+d/2,h,y0);
   return bld;
@@ -831,6 +853,7 @@ const vm={};
  const lm=new THREE.Group();part(lm,.06,.12,.5,gunM,0,0,-.2);part(lm,.05,.14,.1,darkM,0,-.12,.06);cyl(lm,.016,.016,.5,gunM,0,.04,-.55,Math.PI/2);cyl(lm,.07,.07,.1,darkM,0,-.13,-.1,0);part(lm,.045,.05,.3,darkM,0,.09,-.24);addFlash(lm,0,.04,-.86);vm.lmg=lm;
  for(const k in vm){vm[k].visible=false;vm[k].traverse(o=>{o.castShadow=false;o.renderOrder=10;});camera.add(vm[k]);}
  vm.pistol.visible=true;
+ const flashLight=new THREE.PointLight(0xffc46a,0,12);flashLight.position.set(0,0,-1);camera.add(flashLight);
 })();
 const HIP={pistol:[.22,-.22,-.45],smg:[.22,-.22,-.5],rifle:[.22,-.24,-.55],shotgun:[.22,-.24,-.6],sniper:[.24,-.25,-.6],rpg:[.26,-.3,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42],lmg:[.24,-.26,-.58]};
 const ADSP={pistol:[0,-.12,-.32],smg:[0,-.1,-.4],rifle:[0,-.1,-.46],shotgun:[0,-.1,-.5],sniper:[0,-.06,-.5],rpg:[0,-.16,-.5],grenade:[.24,-.24,-.42],smoke:[.24,-.24,-.42],lmg:[0,-.12,-.5]};
@@ -844,7 +867,7 @@ function updateViewmodel(dt,moving,bobT){
  g.rotation.x=lerp(g.rotation.x,P.reloadT>0?.7:(moving?Math.sin(bobT)*.02:0),dt*8);
  g.rotation.z=lerp(g.rotation.z,P.reloadT>0?.5:0,dt*8);
  P.sway=lerp(P.sway,0,dt*4);
- const fl=g.userData.flash;if(fl){if(P.muzzleT>0){fl.visible=true;fl.rotation.z=rand(0,6.28);fl.scale.setScalar(rand(.7,1.4));}else fl.visible=false;}
+ const fl=g.userData.flash;if(fl){if(P.muzzleT>0){fl.visible=true;fl.rotation.z=rand(0,6.28);fl.scale.setScalar(rand(.7,1.4));flashLight.intensity=2.2;}else{fl.visible=false;flashLight.intensity=0;}}
 }
 function rayAABB(o,d,c){
  let tmin=0,tmax=1e9;
