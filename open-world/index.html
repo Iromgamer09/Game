@@ -1388,10 +1388,10 @@ function fireHitscan(spreadMul,silent){
  }
  if(!silent){
   shotSfx(w.kind,.8);
-  alertGunshot(P.pos,40*stealthMul());
+  alertGunshot(P.pos,40*stealthMul(),true);
  }else{
   shotSfx(w.kind,.18);
-  alertGunshot(P.pos,11);
+  alertGunshot(P.pos,11,true);
  }
  P.muzzleT=.045;
 }
@@ -1936,7 +1936,7 @@ function damageVehicle(v,dmg,fromPlayer){
  v.hp-=dmg;v.lastHitPlayer=fromPlayer;
  if(v.driver&&v.driver!=='P'&&v.driver!=='AI'){
   const d=v.driver;
-  d.fearT=Math.max(d.fearT||0,10);d.danger={x:v.pos.x+rand(-4,4),z:v.pos.z+rand(-4,4)};
+  d.fearT=Math.max(d.fearT||0,10);d.danger=fromPlayer?{x:P.pos.x,z:P.pos.z}:{x:v.pos.x+rand(-4,4),z:v.pos.z+rand(-4,4)};d.fearSrcP=!!fromPlayer;
   if(fromPlayer&&Math.random()<.4)crimeEvent(v.pos.x,v.pos.z,1,'Schießerei');
  }
  if(v.hp<=0){
@@ -1962,7 +1962,7 @@ function tankFire(){
   const m=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshLambertMaterial({color:0x333}));
   scene.add(m);return m;})()});
  shotSfx('cannon',1);
- alertGunshot(v.pos,120);
+ alertGunshot(v.pos,120,true);
  P.recoil+=.05;
 }
 function spawnVehicle(type,x,z,heading,opts){
@@ -2113,7 +2113,7 @@ class Human{
   if(this.callT>0){
    this.callT-=dt;
    if(this.callT<=0){
-    crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+(this.callReason||'Zeuge'),this.blameP!==false);
+    crimeEvent(this.pos.x,this.pos.z,this.witnessSev||2,'Notruf: '+(this.callReason||'Zeuge'),this.blameP===true);
     this.callT=0;this.reported=true;
    }
   }
@@ -2175,7 +2175,7 @@ class Human{
      this.state='walk';
      this.move(dt,inj.pos.x+rand(-1,1),inj.pos.z+rand(-1,1),this.speed*1.5);
      inj.hp=Math.min(100,inj.hp+4*dt);
-     if(pd<30&&this.callT<=0&&!this.grudge){this.callT=4;this.witnessSev=2;this.callReason='Ersthelfer';}
+     if(pd<30&&this.callT<=0&&!this.grudge){this.callT=4;this.witnessSev=2;this.callReason='Ersthelfer';this.blameP=this.fearSrcP===true;}
     }else this.react='flee';
    }else if(this.react==='hide'){
     if(this.reactT>0){this.reactT-=dt;this.move(dt,this.pos.x+dx/L*8,this.pos.z+dz/L*8,this.speed*1.6);}
@@ -2184,11 +2184,11 @@ class Human{
     this.state='flee';
     this.panicA=(this.panicA||rand(0,6.28))+(Math.random()<dt*2?rand(-1.6,1.6):0);
     this.move(dt,this.pos.x+Math.sin(this.panicA)*9,this.pos.z+Math.cos(this.panicA)*9,this.speed*2);
-    if(pd<45&&this.callT<=0&&!this.grudge&&Math.random()<dt*.3){this.callT=3.5;this.witnessSev=1;this.callReason='Panikruf';}
+    if(pd<45&&this.callT<=0&&!this.grudge&&Math.random()<dt*.3){this.callT=3.5;this.witnessSev=1;this.callReason='Panikruf';this.blameP=this.fearSrcP===true;}
    }
    return;
   }
-  if(this.grudge&&heat>1&&pd<this.vision&&this.callT<=0&&Math.random()<dt*.25){this.callT=4;this.witnessSev=1;this.callReason='Verdächtig';}
+  if(this.grudge&&heat>1&&pd<this.vision&&this.callT<=0&&Math.random()<dt*.25){this.callT=4;this.witnessSev=1;this.callReason='Verdächtig';this.blameP=true;}
   if(this.chatT>0){this.chatT-=dt;this.anim(dt,false);return;}
   if(rainAmt>.5&&!this.dest&&Math.random()<dt*.15&&this.home){this.setDest(this.home[0]+rand(-4,4),this.home[1]+rand(-4,4));this.state='flee';}
   if(!this.dest&&this.state==='idle'&&Math.random()<dt*.1){
@@ -2378,7 +2378,7 @@ class Human{
   const end=o.clone().addScaledVector(d,Math.min(hit.t,cfg.range+20));
   addTracer(o.clone().addScaledVector(d,1),end);
   shotSfx(HCFG[this.kind].wep==='pistol'?'pistol':'rifle',vol3(this.pos,.5,150));
-  alertGunshot(this.pos,50);
+  alertGunshot(this.pos,50,false);
   if(hit.t>=dist-.6){
    if(target==='P')damagePlayer(cfg.dmg*rand(.7,1.3));
    else damageHuman(target,cfg.dmg*rand(.7,1.3),false,d,false);
@@ -2435,17 +2435,21 @@ function alertAllies(src){
   }
  }
 }
-function alertGunshot(pos,range){
+function alertGunshot(pos,range,blame){
+ if(blame===undefined)blame=true;
+ const bp=blame===true;
  for(const h of humans){
   if(h.dead)continue;
   const dd=d2(h.pos.x,h.pos.z,pos.x,pos.z);
   if(dd<range){
    if(h.faction==='civ'){
-    h.fearT=Math.max(h.fearT||0,rand(6,12));h.danger={x:pos.x,z:pos.z};
-    if(h.callT<=0&&!h.grudge){h.callT=rand(2,4);h.witnessSev=2;h.callReason='Schießerei';}
-   }else if(h.faction==='cop'&&S.wanted>0){h.state='combat';h.lastSeen={x:P.pos.x,z:P.pos.z};h.target='P';}
-   else if(h.faction==='army'&&S.wanted>=3){h.state='combat';h.lastSeen={x:P.pos.x,z:P.pos.z};h.target='P';}
-   else if(h.faction==='gang'){h.state='combat';h.lastSeen={x:pos.x,z:pos.z};h.target='P';h.provoked=true;}
+    h.fearT=Math.max(h.fearT||0,rand(6,12));h.danger={x:pos.x,z:pos.z};h.fearSrcP=bp;
+    if(h.callT<=0&&!h.grudge){h.callT=rand(2,4);h.witnessSev=2;h.callReason='Schießerei';h.blameP=bp;h.reported=false;}
+   }else if(h.faction==='cop'&&bp&&S.wanted>0){h.state='combat';h.lastSeen={x:P.pos.x,z:P.pos.z};h.target='P';}
+   else if(h.faction==='cop'){h.state='combat';h.lastSeen={x:pos.x,z:pos.z};}
+   else if(h.faction==='army'&&bp&&S.wanted>=3){h.state='combat';h.lastSeen={x:P.pos.x,z:P.pos.z};h.target='P';}
+   else if(h.faction==='army'&&S.wanted>=3){h.state='combat';h.lastSeen={x:pos.x,z:pos.z};}
+   else if(h.faction==='gang'&&bp){h.state='combat';h.lastSeen={x:pos.x,z:pos.z};h.target='P';h.provoked=true;}
   }
  }
 }
@@ -3057,7 +3061,7 @@ function updatePolice(dt){
    thermT=14;
    const tspd=P.inVehicle?Math.abs(P.inVehicle.speed):Math.hypot(P.vel.x,P.vel.z);
    const thd=d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z);
-   if(thd<22500&&tspd>7&&hideFactor>.7){
+   if(thd<22500&&tspd>7&&hideFactor>=.7){
     policeSeen=true;lastKnownPos={x:P.pos.x,z:P.pos.z};
     if(huntPhase==='suche'){huntPhase='jagd';toastMsg('THERMALBILD: Wärmequelle in offener Fläche geortet!',true);tone(300,.3,.25,'sawtooth');}
    }

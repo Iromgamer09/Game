@@ -342,3 +342,30 @@ Fremdtaten wurden dem Spieler angelastet: Bei einem Gang-\u00dcberfall floh das 
 
 ### Verifikation
 Harness `NO_ERRORS` (alle W10/W10X-Tests OK) \u00b7 Hunt `NO_ERRORS` (`EVADED=true`) \u00b7 Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)
+
+## Update 10.2 — Schuss-Attribution (Idle-5-Sterne-Fix Teil 2)
+
+### Befund (Idle-QA)
+Automatisiertes Idle-Playthrough (45+ min Spielzeit, 6 Szenarien: Stadt-Zentrum, Langzeit, geparktes Fahrzeug, Idle neben Gangs, Tag/Nacht-Zyklus, Cops-vs-Gangs-Kreuzfeuer) fand die zweite Quelle des „nichts tun → plötzlich Sterne"-Bugs: Ein Gang-vs-Army-**Feuergefecht 674 m entfernt** erzeugte eine Spieler-Fahndung. Ein Zeuge rief „Notruf: Schießerei" ab — und die Meldung wurde dem Spieler zugerechnet.
+
+### Root Cause
+`alertGunshot(pos,range)` armierte Zivil-Notrufe („Schießerei") ohne Täter-Info — `blameP !== false` defaultete auf Spieler-Schuld. KI-Schüsse (`shootAt`) riefen denselben Alarm genau wie Spieler-Schüsse.
+
+### Fix
+- **`alertGunshot(pos,range,blame)`:** vollständige Attribution über alle Empfänger
+  - Zivilisten: Notrufe beschuldigen nur den Spieler bei eigenen Schüssen (`blameP`), Notruf-Feuerung strikt `blameP===true`
+  - Polizei: bei fremden Schusslagen fährt sie zur Schussposition und **ermittelt** (`lastSeen` = Tatort), statt den Spieler zu jagen; nur Spieler-Schüsse bei aktiver Fahndung lenken die Verfolgung auf ihn
+  - Militär analog (Untersuchung ab 3 Sternen)
+  - Gangs werden nur von Spieler-Schüssen provoziert — KI-Gefechte untereinander eskalieren nicht gegen den Spieler
+- Ersthelfer-/Panikruf-/„Verdächtig"-Arme mit gleicher Attribution
+- Fahrzeug-Fahrer-Angst: Gefahrenquelle ist der tatsächliche Schütze, nicht pauschal der Spieler
+- Aufrufer: Spieler-Schüsse melden `blame=true` (inkl. Schalldämpfer-Reduktion 40→11 m), `tankFire` 120 m, KI-Schüsse `blame=false`
+
+### Thermal-Schwelle angepasst
+`hideFactor >= .7` (vorher `> .7`): Das Wärmebild durchdringt **Fahrzeugdeckung** (im Auto hideFactor=.85 wird geortet, wenn man schnell offener Fläche fährt), Gebäude/Wald schützen weiterhin (hideFactor ≤ .6).
+
+### Idle-QA-Methodik
+Neuer Test-Aufbau `/tmp/idle.mjs`: Headless-Simulation mit Überwachung von wanted/heat/HP/Geld — ANOMALIE bei unprovokierten Fahndungs-Sprüngen. Nach dem Fix: **3× 10-Minuten-Idle clean** (wanted=0, heat=0.0, 0 Fehler, keine blame=true-Events im Crime-Log).
+
+### Verifikation
+`node --check` SYNTAX_OK · Harness `NO_ERRORS` (W10 + W10X alle OK, THERMAL stabil `OK` nach Test-Isolation) · Hunt `NO_ERRORS` (`EVADED=true`) · Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler) · Idle 3× clean
