@@ -11,6 +11,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 ## Systeme
 - **FPS:** Sprinten (Shift), Springen, Ducken (C), Ausdauer, Medkits (H), Schwebezustände, Wasser
 - **Waffen (Tasten 1–9):** Pistole, SMG, Sturmgewehr, Schrotflinte, Sniper (Zoom + Atemkontrolle + Kugelabfall + Tarnung im Unterholz), RPG, Granaten, Rauchgranaten, **M-249 LMG** (100-Schuss-Gurt). Rückstoß, Nachladen (R), Kopfschüsse (x3), Schalldämpfer (Schwarzmarkt), Zielfernrohr-Zoom, ADS-Zoom für alle Waffen
+- **Waffen-Überholung:** detaillierte Viewmodels (Visiere, Magazine, Läufe, Griffstücke, Hände), eigene Waffen-Skins pro Modell (FDE, Olive, Nussbaum, Chrom-Akzente), individuelle Nachladezeiten pro Waffe, waffenspezifisches Mündungsfeuer
 - **Fahrzeuge (E):** Limousine, Sportwagen, SUV, Motorrad, LKW, Van, Bus, Taxi, Militär-Jeep, Transporter, **Geldtransporter (gepanzert)**, Panzer (Turm folgt Maus, LMB = Kanone), Helikopter (Space/C + W/S), Boot, Flugzeug (ab 100 km/h hebt ab), Krankenwagen. Schaden, Explosionen, Sprit, Tankstellen, Reparatur ($150)
 - **Munition & Medkits in der Welt:** Kisten an Militärstandorten, Tankstellen, im Bunker und am Straßenrand — aufnehmen mit Draufgehen (respawnen nach 45 s)
 - **NPCs:** ~30–50 aktive Zivilisten mit Tagesablauf (Arbeit/Markt/Schlafen), Angst, Flucht, Notrufe, Persönlichkeiten, Gedächtnis für Täter, Gespräche untereinander, Schutz bei Regen, Sanitäter heilen Verletzte
@@ -30,6 +31,7 @@ Stadtzentrum mit Hochhäusern, Wohngebiete, Industriegebiet, eingezäunte Milit�
 - **Hund:** Rex folgt dir, F befiehlt Angriff/Zurück
 - **UI:** Minimap, große Karte (M), Kompass, HP/Ausdauer/Weste, Munition, Geld, XP/Level, Skills (K), Fahndungssterne, Uhrzeit/Wetter, Auftragslog (TAB), Fahrzeuginfos
 - **Welt:** Tag-Nacht-Zyklus, dynamisches Wetter (Klar/Regen/Nebel/Gewitter mit Blitz + Donner), Sterne + Mond, ziehende Wolken, Straßenlaternen mit echtem Lichtkegel bei Nacht, **leuchtende Hochhausfenster**, **Fahrzeug-Scheinwerfer**, Dach-Klimaanlagen, Fahrzeug-Skins, Radio in Fahrzeugen
+- **Neu:** Verkehrsampeln mit echtem Schaltzyklus, Getränkeautomaten (E: $5 → Ausdauer + HP), **Neon-Lichtschilder** über allen Läden (nachts leuchtend), **Scharfschützen-Turm** über dem Zentrum (Feuerleiter aufs 20-m-Dach), kreisende Vogelschwärme bei Tag, rauchende Industrieschlote, Tageszähler in der HUD-Uhr
 - **Speichern:** F5 speichern, F9 laden (localStorage, inkl. Sammlerstücke & Funde)
 - **Komfort:** Regeneration außerhalb von Kämpfen, C zum Ducken umschalten, Hinweis-Toasts beim Start
 
