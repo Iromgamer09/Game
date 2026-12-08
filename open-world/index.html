@@ -2216,6 +2216,24 @@ class Human{
   this.anim(dt,false);
  }
  updateDog(dt,pd){
+  if(this.k9){
+   this.barkT=(this.barkT||0)-dt;
+   if(S.wanted<1||P.dead){this.anim(dt,false);return;}
+   const ddx=P.pos.x-this.pos.x,ddz=P.pos.z-this.pos.z,ddd=Math.hypot(ddx,ddz)||1;
+   const pspd=Math.hypot(P.vel?P.vel.x:0,P.vel?P.vel.z:0);
+   if(ddd<60&&pspd<15){
+    this.move(dt,P.pos.x,P.pos.z,Math.min(this.speed*1.3,6.5));
+    if(ddd<16){
+     if(huntPhase!=='jagd'){toastMsg('K9: Der Hund hat deine Fährte!',true);tone(340,.15,.22,'square');}
+     policeSeen=true;lastKnownPos=P.pos.clone();huntPhase='jagd';searchT=0;
+    }else if(this.barkT<=0){this.barkT=rand(2.5,4.5);tone(rand(300,360),.12,.16,'square');}
+   }else{
+    const tgt=lastKnownPos||{x:P.pos.x,z:P.pos.z};
+    this.move(dt,tgt.x+rand(-6,6),tgt.z+rand(-6,6),this.speed);
+   }
+   this.anim(dt,true);
+   return;
+  }
   if(this.isPlayerDog){
    let hostile=null,bd=35;
    if(this.mode==='attack'){
@@ -2307,7 +2325,11 @@ class Human{
    const dd=d2(this.pos.x,this.pos.z,tp.x,tp.z);
    const tDist=dd;
    const see=target==='P'?tSeen:canSeePoint(this.pos.x,this.pos.y+1.55,this.pos.z,tp.x,tp.y+1.2,tp.z);
-   const wantRange=this.kind==='swat'?18:this.kind==='soldier'?26:14;
+   const wantRange=(target==='P'&&P.inVehicle&&Math.abs(P.inVehicle.speed)<2&&this.kind==='cop')?3:(this.kind==='swat'?18:this.kind==='soldier'?26:14);
+   if(target==='P'&&this.kind==='cop'&&P.inVehicle&&Math.abs(P.inVehicle.speed)<2&&pd<5){
+    this.arrestT+=dt;
+    if(this.arrestT>3.6){jailAt(S.wanted);return;}
+   }else if(!(target==='P'&&P.inVehicle))this.arrestT=0;
    if(!see){
     this.move(dt,tp.x,tp.z,this.speed);
    }else if(this.hp<this.maxHp*.35&&this.personality!=='brave'){
@@ -2330,10 +2352,10 @@ class Human{
    if(see&&this.fireT<=0&&(this.weap||HCFG[this.kind].wep)){
     const w=this.weap||HCFG[this.kind].wep;
     this.fireT=HCFG[this.kind].rate*rand(.9,1.4);
-    if(this.kind==='cop'&&S.wanted<=2&&target==='P'&&pd<4&&!P.inVehicle){
-     this.arrestT+=1.6;
-     if(this.arrestT>1.6){jailAt(S.wanted+1);return;}
-    }else{
+   if(this.kind==='cop'&&S.wanted<=2&&target==='P'&&pd<4&&!P.inVehicle){
+    this.arrestT+=1.6;
+    if(this.arrestT>1.6){jailAt(S.wanted+1);return;}
+   }else{
      this.shootAt(target);
      this.burst++;
      if(this.burst>randi(3,6)){this.burst=0;this.fireT+=rand(.6,1.4);}
@@ -2752,14 +2774,22 @@ function policeHeliUpdate(v,dt){
  }
 }
 function spawnRoadblock(ax,az){
- const rp=roadPolys[randi(0,roadPolys.length-1)];
- let bestK=0,bd=1e9;
- for(let k=0;k<rp.pts.length;k++){
-  const dd=d2(rp.pts[k][0],rp.pts[k][1],ax,az);
-  if(dd>60&&dd<240&&dd<bd){bd=dd;bestK=k;}
+ const ex0=P.vel?P.vel.x:0,ez0=P.vel?P.vel.z:0,el=Math.hypot(ex0,ez0);
+ const edx=el>2?ex0/el:Math.sin(P.yaw),edz=el>2?ez0/el:Math.cos(P.yaw);
+ let bestP=null,bestScore=1e9;
+ for(const rp of roadPolys){
+  for(let k=0;k<rp.pts.length;k+=2){
+   const p=rp.pts[k];
+   const dd=d2(p[0],p[1],ax,az);
+   if(dd<70||dd>260)continue;
+   const dl=Math.hypot(p[0]-ax,p[1]-az)||1;
+   const align=((p[0]-ax)/dl)*edx+((p[1]-az)/dl)*edz;
+   const score=dd+(1-align)*130;
+   if(score<bestScore){bestScore=score;bestP=p;}
+  }
  }
- if(bd>1e8)return;
- const p=rp.pts[bestK];
+ if(!bestP)return;
+ const p=bestP;
  for(const s of[-3.2,3.2]){
   const v=spawnVehicle('police',p[0]+s,p[1]+s*.3,rand(0,6.28));
   v.fuel=0;v.roadblock=true;
@@ -2772,7 +2802,7 @@ function spawnRoadblock(ax,az){
  toastMsg('STRAßENSPERRE ERRICHTET');
 }
 let policeSeenT=0,policeSeen=false;
-let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0,witnessAskT=6,recogDriftT=12;
+let huntPhase='none',lastKnownPos=null,searchT=0,searchAssignT=0,witnessAskT=6,recogDriftT=12,k9T=20;
 const searchRadius=()=>Math.max(10,140-searchT*5);
 let hideFactor=1,heliSpawnedFor=0,heliCd=0,recogDecayT=10;
 function computeHideFactor(){
@@ -2784,6 +2814,9 @@ function computeHideFactor(){
  }
  for(const c of colliders){
   if(c.h>2.5&&px>c.minX-1.2&&px<c.maxX+1.2&&pz>c.minZ-1.2&&pz<c.maxZ+1.2&&P.pos.y<(c.y0||0)+c.h){f=Math.min(f,.6);break;}
+ }
+ for(const b of FURN.bld){
+  if(px>b.x-b.w/2-1&&px<b.x+b.w/2+1&&pz>b.z-b.d/2-1&&pz<b.z+b.d/2+1){f=Math.min(f,.45);break;}
  }
  let vc=0;
  for(const v of vehicles){if(!v.destroyed&&d2(v.pos.x,v.pos.z,px,pz)<169)vc++;}
@@ -2867,7 +2900,7 @@ function updatePolice(dt){
    h.lastSeen=lastKnownPos?{x:lastKnownPos.x+rand(-20,20),z:lastKnownPos.z+rand(-20,20)}:null;
   }
  }else if(huntPhase==='suche'){
-  searchT+=dt;
+  searchT+=dt*(hideFactor<.5?1.3:1);
   searchAssignT-=dt;
   if(searchAssignT<=0&&lastKnownPos){
    searchAssignT=3;
@@ -2901,6 +2934,10 @@ function updatePolice(dt){
      lastKnownPos={x:w.danger.x+rand(-8,8),z:w.danger.z+rand(-8,8)};
      if(searchT>4)searchT-=2;
      if(w.react==='film'&&Math.random()<.5)toastMsg('LAGEZENTRALE: Zeugenvideo ausgewertet \u2014 neue Hinweise');
+     if(w.react==='film'&&P.inVehicle&&!S.recog&&Math.random()<.45){
+      S.recog={type:P.inVehicle.type,name:P.inVehicle.cfg.name,conf:.55};
+      toastMsg('FUNK: Zeugenvideo zeigt T\u00e4terfahrzeug: '+S.recog.name,true);
+     }
      break;
     }
    }
@@ -2921,7 +2958,7 @@ function updatePolice(dt){
     toastMsg('FAHNDUNG: Gesuchtes Fahrzeug gesichtet \u2014 Suchgebiet verengt sich');
    }
   }
-  if(searchT>(12+S.wanted*7)*Math.max(.4,hideFactor)){
+  if(searchT>(18+S.wanted*9)*Math.max(.5,hideFactor)){
    huntPhase='none';lastKnownPos=null;crimePos=null;heat=0;S.recog=null;updateWantedFromHeat();
    toastMsg('FAHNDUNG ENDET — die Suche wird eingestellt!',true);
    addXP(40);
@@ -2961,6 +2998,17 @@ function updatePolice(dt){
     if(pv){pv.driver='AI';pv.ai=true;pv.pursuit=true;if(S.wanted>=4)pv.turnMul=1.25;
      if(Math.random()<.5)toastMsg('FUNK: Einheit nimmt die Verfolgung auf!');}
    }
+  }
+ }
+ k9T-=dt;
+ if(S.wanted>=3&&huntPhase!=='none'&&k9T<=0){
+  k9T=35;
+  const dogs=humans.filter(h=>h.k9&&!h.dead).length;
+  if(dogs<2){
+   const ang=rand(0,6.28),kd=rand(45,80);
+   const kg=new Human('dog',anchor.x+Math.cos(ang)*kd,anchor.z+Math.sin(ang)*kd);
+   kg.k9=true;kg.faction='cop';
+   toastMsg('FUNK: K9-Einheit mit Hund im Einsatz');
   }
  }
  if(S.wanted>=2){

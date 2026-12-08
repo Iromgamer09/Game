@@ -267,3 +267,26 @@ Hochzeitsgesellschaft, **Stromausfall** (nachts — Stadtfenster dimmen), Flohma
 
 ### Verifikation
 - `node --check`: SYNTAX_OK · Harness 2× hintereinander vollständig grün (`SPION`/`MAFIA`/`KOPFGELD`/`ROADDMG`/`ARTY hits=6`/`SNIPERS n=5`/`WHEEL_STEER OK`/`SIM_OK`/`NO_ERRORS`) · Hunt `NO_ERRORS` · Fuzz `FUZZ_OK`
+
+## Update 9 — Fahndung komplett überarbeitet
+
+### Neu: K9-Polizeihunde (ab 3 Sternen)
+- K9-Einheiten spüren den Spieler über Fährte auf: bis 60 m Distanz und bei wenig Eigenbewegung findet der Hund die Position auch ohne Sichtlinie
+- Kommt der Hund näher als 16 m, bricht die Jagd wieder aus („Der Hund hat deine Fährte!“) — Bellen hörbar
+- Schnelles Entkommen per Fahrzeug trocknet die Fährte ab; max. 2 Hunde gleichzeitig, Räumung bei Fahndungsende
+
+### Neu: Festnahme am stehenden Fahrzeug („Busted“)
+- Streifenwagen umstellen ein stehendes Fahrzeug und treten ans Fenster: nach ~3,5 s Festnahme und Haftstrafe — unabhängig von der Sichtlinie (Cop steht am Auto)
+- Cops nähern sich stopped Fahrzeugen aktiv auf Türhöhe statt auf Kampfzentrum zu halten
+- Auf-Fuß-Festnahme bei niedriger Fahndung unverändert
+
+### Fahndungs-Feinschliff
+- **Richtungsabhängige Straßensperren:** Sperren entstehen jetzt bevorzugt in Fluchtrichtung des Spielers (Ausrichtungs-Score aus Bewegungsvektor/Facing), nicht mehr zufällig auf irgendeiner Straße
+- **Innenräume verstecken besser:** in begehbaren Gebäuden sinkt der Sichtbarkeits-Faktor auf 0,45 — und Ermittlungen laufen schneller ins Leere (Suchzeit +30 %)
+- **Längere Ermittlungen:** Suchschwelle von `(12+7·Sterne)` auf `(18+9·Sterne)` Sekunden angehoben — die Polizei gibt nicht mehr nach ~10 s auf, sondern ermittelt realistisch 20–60 s je nach Versteck
+- **Zeugenvideo → Fahndungsfoto:** Filmen Zeugen das Verbrechen, beschreiben sie im Funk das Täterfahrzeug (Fahrzeugerkennung startet mid-Fahndung)
+
+### Verifikation
+- Neue Harness-Tests: `K9 dogs>0`, `BUSTED jailT=true` (end-to-end: Cop stellt stehendes Fahrzeug, Verhaftung erfolgt)
+- Vollständige Suite: Harness `NO_ERRORS`, Hunt `NO_ERRORS` (`EVADED=true`), Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler)
+- Während der Entwicklung gefundene und behobene Folge-Bugs: Festnahme scheiterte an blockierter Sichtlinie durchs eigene Fahrzeug; Innenraum-Multiplikator ließ Ermittlungen zu früh enden
