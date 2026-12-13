@@ -486,3 +486,22 @@ Jedes eroberte Revier zahlt $120 pro 45-Sekunden-Zyklus (neben den Kontrollpunkt
 ### QA
 - 4 neue Harness-Regressionen (W16): Territorien-Zustand, Eroberung durch 3 Spieler-Kills, Einnahmen-Auszahlung (>$0 nachweislich geflossen), Owner-Persistenz über Frames
 - Suite: 37/37 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke clean
+
+## Update 17 — Elite-Ausrüstung + Rivalen-Gegenschläge
+
+### Drei neue Elite-Perks am Schwarzmarkt
+- **Schwere Plattenweste ($900):** Westen-Cap steigt auf 150, absorption 75 % statt 60 % — gilt für alle Westen-Quellen (Shop, Kisten, Krankenhaus, Verkäufe)
+- **Schnellader ($700):** 35 % schnelleres Nachladen bei allen Waffen
+- **Kampfstimulanzien ($750):** +12 % Laufgeschwindigkeit, permanent
+
+### Rivalen-Gegenschläge (Endgame-Loop für Territorien)
+Wer ein Bandenterritorium (U16) hält, muss es verteidigen: Alle ~2–3 Minuten schickt die rivalisierende Bande ein **Elitekommando** (2 Elite-Kämpfer + 1 Standard) zum zurückzuerobern:
+- RADIO-Durchsage + NEWS-24-Meldung beim Angriff
+- Polizei wird über die Fremd-Attributions-Kette informiert (kein Spieler-Heat)
+- **Abwehr** (alle Angreifer tot): +$200 + XP, Territorium bleibt
+- **60 Sekunden nicht reagiert:** Territorium fällt an die rivalisierende Bande zurück (Machtwechsel-News)
+- Nur wenn der Spieler weiter als 100 m entfernt ist (kein Spawn direkt vor dem Spieler)
+
+### QA
+- 5 neue Harness-Regressionen (W17): Plattenwesten-Absorption exakt (92,5 vs 94,0 bei 10 dmg), Perk-Flags, Raid-Start mit 2 Elites, kein Spieler-Heat durch Raids, Abwehr-Erkennung (+$200, Owner bleibt)
+- Suite: 41/41 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke clean

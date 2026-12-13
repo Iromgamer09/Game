@@ -1438,7 +1438,7 @@ function startReload(){
  const w=WPN[P.wpn];if(w.thrown)return;
  const am=S.ammo[P.wpn];
  if(!am||am.res<=0||am.mag>=w.mag){return;}
- P.reloadT=w.reloadT||1.7;
+ P.reloadT=(w.reloadT||1.7)*(S.perks.quickhand?.65:1);
  hudEls.rhint.textContent='LANDE NACH...';
  clickSfx(700,.15);
 }
@@ -1459,7 +1459,7 @@ function updateAmmoUI(){
 function damagePlayer(d,silent){
  if(P.dead)return;
  if(P.buffs&&P.buffs.pain>0)d*=.7;
- if(P.armor>0&&!silent){const ab=Math.min(P.armor,d*.6);P.armor-=ab;d-=ab;}
+ if(P.armor>0&&!silent){const ab=Math.min(P.armor,d*(S.perks.plated?.75:.6));P.armor-=ab;d-=ab;}
  P.hp-=d;P.lastDmg=worldT;
  flashScr(.25,'#a22');
  hudEls.vignette.style.opacity=clamp(1-P.hp/60,0,.85);
@@ -2587,7 +2587,7 @@ function updateTraffic(dt){
  }
 }
 let cpWar=false,armyTick=0,artyT=35,taxT=45,snipersInit=false,artyHits=0;
-let gangWar=null,gangWarT=140,gangTurfs=null;
+let gangWar=null,gangWarT=140,gangTurfs=null,turfRaid=null,raidT=120;
 function gangTurfList(){
  if(gangTurfs)return gangTurfs;
  gangTurfs=[
@@ -2630,6 +2630,44 @@ function startGangWar(t,A){
 function updateGangWars(dt){
  for(const t of gangTurfList()){
   if(t.pressT>0){t.pressT-=dt;if(t.pressT<=0)t.press=0;}
+ }
+ if(!gangWar&&!turfRaid){
+  raidT-=dt;
+  if(raidT<=0){
+   raidT=rand(100,180);
+   const mine=gangTurfList().filter(t=>t.owner==='player');
+   if(mine.length){
+    const t=mine[randi(0,mine.length-1)];
+    const rivals=gangTurfList().filter(o=>o.owner!=='player');
+    const R=rivals[randi(0,rivals.length-1)];
+    if(d2(t.x,t.z,P.pos.x,P.pos.z)>100){
+     const atk=[];
+     for(let i=0;i<2;i++){const h=new Human('gang',t.x+rand(-30,30),t.z+rand(-30,30),{elite:true});h.gangId=R.owner;h.vision=75;h.range=60;atk.push(h);}
+     const h3=new Human('gang',t.x+rand(-30,30),t.z+rand(-30,30));h3.gangId=R.owner;h3.vision=70;h3.range=55;atk.push(h3);
+     turfRaid={turf:t,rival:R,attackers:atk,t:60};
+     crimeEvent(t.x,t.z,3,'Bandenkrieg: Racheangriff',false);
+     toastMsg('RADIO: Die '+R.tn+' schicken ein Elitekommando zu '+t.name+'!',true);
+     pushNews('Racheakt: '+R.tn+' wollen '+t.name+' zur\u00fcckerobern');
+    }
+   }
+  }
+ }
+ if(turfRaid){
+  const alive=turfRaid.attackers.filter(h=>!h.dead).length;
+  if(alive===0){
+   S.money+=200;addXP(60);
+   toastMsg('GEGENSCHLAG ABGEWEHRT: +$200 \u2014 '+turfRaid.turf.name+' bleibt dein!',true);
+   pushNews(turfRaid.turf.name+' h\u00e4lt stand \u2014 Elitekommando der '+turfRaid.rival.tn+' zerschlagen');
+   turfRaid=null;raidT=rand(120,220);
+  }else{
+   turfRaid.t-=dt;
+   if(turfRaid.t<=0){
+    turfRaid.turf.owner=turfRaid.rival.owner;
+    toastMsg('TERRITORIUM VERLOREN: '+turfRaid.turf.name+' geh\u00f6rt jetzt den '+turfRaid.rival.tn,true);
+    pushNews('Machtwechsel: '+turfRaid.rival.tn+' besetzen '+turfRaid.turf.name);
+    turfRaid=null;raidT=rand(120,220);
+   }
+  }
  }
  if(gangWar){
   const aAlive=gangWar.attackers.filter(h=>!h.dead).length;
@@ -3299,7 +3337,7 @@ function handleMenuAction(fn,args){
   case 'buyItem':{
    const item=args[0],prices={armor:300,medkit:60};
    if(!spendMoney(prices[item])){toastMsg('Nicht genug Geld');return;}
-   if(item==='armor')P.armor=100;
+   if(item==='armor')P.armor=S.perks.plated?150:100;
    if(item==='medkit')S.inv.medkit+=2;
    hudEls.invMed.textContent=S.inv.medkit;
    toastMsg('Gekauft');openShop('gun');break;
@@ -3335,7 +3373,7 @@ function handleMenuAction(fn,args){
    const g=args[0];
    const gp={'vest':350,'net':420,'gel':15,'boots':280,'flask':12,'glasses':150,'thermo':250,'headlamp':180};
    if(!spendMoney(gp[g]||0)){toastMsg('Nicht genug Geld');break;}
-   if(g==='vest'){P.armor=Math.min(100,P.armor+35);toastMsg('Schutzweste angelegt: +35 Weste');}
+   if(g==='vest'){P.armor=Math.min(S.perks.plated?150:100,P.armor+35);toastMsg('Schutzweste angelegt: +35 Weste');}
    else if(g==='net'){P.buffs.ghost=90;toastMsg('Tarnnetz aktiv: 90s schwerer zu entdecken',true);}
    else if(g==='gel'){P.stam=stamMax();P.buffs.speed=15;toastMsg('Energie-Gel: volle Ausdauer + 15s Boost');}
    else if(g==='boots'){P.buffs.speed=120;toastMsg('Wanderstiefel: 120s schnellere Beine',true);}
@@ -3393,14 +3431,14 @@ function handleMenuAction(fn,args){
    closeMenu();break;
   }
   case 'buyPerk':{
-   const pk=args[0],pp={powerbank:250,gps:350,laser:650,extmag:800,hpammo:500,penammo:600};
+   const pk=args[0],pp={powerbank:250,gps:350,laser:650,extmag:800,hpammo:500,penammo:600,plated:900,quickhand:700,stims:750};
    if(S.perks[pk]){toastMsg('Bereits gekauft');openShop('black');return;}
    if(!spendMoney(pp[pk]||0)){toastMsg('Nicht genug Geld');return;}
    S.perks[pk]=true;
    if(pk==='extmag'){
     for(const id in S.ownedWeapons){const w=WPN[id];if(w&&!w.thrown){w.mag=Math.ceil(w.mag*1.4);const am=S.ammo[id];if(am)am.mag=Math.min(am.mag,w.mag);}}
     toastMsg('Verlängerte Magazine montiert!');
-   }else toastMsg({powerbank:'Powerbank: Handy-Heilung $40',gps:'GPS: Minimap-Zoom mit +/-',laser:'Laserpointer montiert',hpammo:'HP-Munition eingelagert',penammo:'Durchschlag-Munition eingelagert'}[pk]);
+   }else toastMsg({powerbank:'Powerbank: Handy-Heilung $40',gps:'GPS: Minimap-Zoom mit +/-',laser:'Laserpointer montiert',hpammo:'HP-Munition eingelagert',penammo:'Durchschlag-Munition eingelagert',plated:'Schwere Plattenweste angelegt',quickhand:'Schnellader installiert',stims:'Kampfstimulanzien im Blut'}[pk]);
    updateAmmoUI();openShop('black');break;
   }
   case 'tune':{
@@ -3573,6 +3611,9 @@ function openShop(kind){
   html+='<div class="row"><span>Verlängerte Magazine — +40% Kapazität (alle Waffen)</span><button data-a="buyPerk:extmag"'+(S.perks.extmag?' disabled':'')+'>$800</button></div>';
   html+='<div class="row"><span>HP-Munition — +15% Schaden (dauerhaft)</span><button data-a="buyPerk:hpammo"'+(S.perks.hpammo?' disabled':'')+'>$500</button></div>';
   html+='<div class="row"><span>Durchschlag-Munition — -15% Streuung (dauerhaft)</span><button data-a="buyPerk:penammo"'+(S.perks.penammo?' disabled':'')+'>$600</button></div>';
+  html+='<div class="row"><span>Schwere Plattenweste — Westen-Cap 150, absorbiert 75%</span><button data-a="buyPerk:plated"'+(S.perks.plated?' disabled':'')+'>$900</button></div>';
+  html+='<div class="row"><span>Schnellader — 35% schnelleres Nachladen</span><button data-a="buyPerk:quickhand"'+(S.perks.quickhand?' disabled':'')+'>$700</button></div>';
+  html+='<div class="row"><span>Kampfstimulanzien — +12% Laufgeschwindigkeit</span><button data-a="buyPerk:stims"'+(S.perks.stims?' disabled':'')+'>$750</button></div>';
   html+='<div class="row"><span>Mysteriöse Kiste — zufällige Beute</span><button data-a="lootcase">$1000</button></div>';
  }
  if(kind==='jobs'){
@@ -4818,7 +4859,7 @@ function updateCoins(dt){
    if(roll<4){const cash=250+randi(0,65)*10;S.money+=cash;toastMsg('KISTE GEPLÜNDERT: $'+cash+'!',true);}
    else if(roll<6){S.inv.medkit+=2;S.money+=150;toastMsg('KISTE: +2 Medkits, +$150!',true);}
    else if(roll<8){S.inv.grenade+=2;S.money+=100;toastMsg('KISTE: +2 Granaten, +$100!',true);}
-   else{P.armor=Math.min(100,P.armor+60);S.money+=200;toastMsg('KISTE: +60 Weste, +$200!',true);}
+   else{P.armor=Math.min(S.perks.plated?150:100,P.armor+60);S.money+=200;toastMsg('KISTE: +60 Weste, +$200!',true);}
   });
   it.ck=chn;it.mesh=g;chn++;
  }
@@ -5693,7 +5734,7 @@ function updateCritters(dt){
    let extra='';
    if(item==='medkit'){S.inv.medkit+=qty;hudEls.invMed.textContent=S.inv.medkit;extra=' +'+qty+' Medkit';}
    else if(item==='grenade'){S.inv.grenade+=qty;extra=' +'+qty+' Granaten';}
-   else if(item==='armor'){P.armor=Math.min(100,P.armor+qty);extra=' +'+qty+' Weste';}
+   else if(item==='armor'){P.armor=Math.min(S.perks.plated?150:100,P.armor+qty);extra=' +'+qty+' Weste';}
    else if(item==='ammo'&&S.ownedWeapons.rifle){S.ammo.rifle.res+=60;extra=' +60 Gewehr-Munition';}
    toastMsg(name+': $'+cash+extra+'!',true);addXP(90);
   });
@@ -5982,7 +6023,7 @@ function updatePlayer(dt){
  if(P.crouch&&P.stam<stamMax()*.2)P.crouch=false;
  if(P.hp<maxHp()&&worldT-(P.lastDmg||0)>8&&!P.dead)P.hp=Math.min(maxHp(),P.hp+2.5*dt);
  for(const bk in P.buffs)if(P.buffs[bk]>0)P.buffs[bk]-=dt;
- const spd=(inWater?2.2:P.crouch?2.2:sprint?7.6:4.4)*(worldT<(P.adrenT||0)?1.3:1)*(P.buffs.speed>0?1.25:1);
+ const spd=(inWater?2.2:P.crouch?2.2:sprint?7.6:4.4)*(worldT<(P.adrenT||0)?1.3:1)*(P.buffs.speed>0?1.25:1)*(S.perks.stims?1.12:1);
  if(P.buffs.regen>0&&P.hp<maxHp())P.hp=Math.min(maxHp(),P.hp+2*dt);
  P.vel.x=lerp(P.vel.x,mx*spd,dt*10);
  P.vel.z=lerp(P.vel.z,mz*spd,dt*10);
