@@ -508,7 +508,7 @@ Wer ein Bandenterritorium (U16) hält, muss es verteidigen: Alle ~2–3 Minuten 
 
 ## Hotfix 17.1 — Total-Dominations-Crash behoben
 
-**Root Cause** (durch Idle-QA-Flakiness aufgedeckt, 2 Frame-Exceptions pro ~2 Läufen): Konnte eine Bande (oder der Spieler) ALLE 3 Territorien besitzen, war die Rivalen-Liste leer — `startGangWar` bzw. der Gegenschlasgriff griff auf `undefined` zu → Frame-Exception (Spieloop-Fehler im betroffenen Frame).
+**Root Cause** (durch Idle-QA-Flakiness aufgedeckt, 2 Frame-Exceptions pro ~2 Läufen): Konnte eine Bande (oder der Spieler) ALLE 3 Territorien besitzen, war die Rivalen-Liste leer — `startGangWar` bzw. der Gegenschlag-Zweig griff auf `undefined` zu → Frame-Exception (Spieloop-Fehler im betroffenen Frame).
 
 **Fix:** Beide Kriegs-Pfade brechen jetzt sauber ab, wenn keine Rivalen mehr existieren (Neuversuch später). Bei Total-Domination gibt es einfach keine automatischen Bandenkriege mehr — der Spieler kann Territorien weiterhin einzeln erobern.
 
