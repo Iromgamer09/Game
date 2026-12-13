@@ -397,3 +397,24 @@ Falls doch je eine NaN-Position entsteht:
 
 ### Verifikation
 `node --check` SYNTAX_OK · Harness **18/18 OK, NO_ERRORS** · Fuzz **FUZZ_OK** (140 Iterationen, 0 Fehler, NaN- und Bereichs-Invarianten) · Idle-QA **20 min Spielzeit, 0 Anomalien, 0 Fehler** (Stadt-Zentrum / geparktes Fahrzeug / Idle neben Gangs)
+
+## Update 12 — Elite-Gegner + Neue Jobs: Geiselrettung & Drogenfahndung
+
+### Elite-Gegner-System
+Neues `elite`-Flag für Menschen (Police-SWAT, Banden, Missions-Bosse):
+- **1,8× HP, 1,5× Sichtweite, +8 % Speed, 28 % schnellere Feuerrate, 1,5× Schaden**
+- Visuell sofort erkennbar: schwarze Einsatzkleidung + rotes Barett
+- **Spawns:** Ab 4 Fahndungssternen erscheint mit 40 % Wahrscheinlichkeit ein „Elitekommando" beim SWAT-Einsatz (mit Funk-Durchsage); Elite-Bosse schützen den Bandenchef (Kopfgeldjob), das Geisel-Lagerhaus und das Drogenlabor
+
+### Neuer Job: GEISELRETTUNG ($700 + XP)
+Eine Bande hält 2 Geiseln in einem Lagerhaus beim Schwarzmarkt. 3 Bewacher (1 Elite-Chef) ausschalten, dann zu den Geiseln gehen. Geiseln verhalten sich realistisch ( bleiben gebunden, fliehen nach der Befreiung). Wer eine Geisel tötet, bekommt nur die halbe Belohnung. Live-Marker: rot auf Bewachern, grün auf Geiseln.
+
+### Neuer Job: DROGENFAHNDUNG ($650 + XP)
+Laborkomplex im Industriegebiet (Kamin-Areal): 3 Bewacher (Elite-Speerchef) ausschalten, dann per Interaktion die Sprengladung anbringen. 6-Sekunden-Timer mit Explosionsdamage im Radius, danach brennt das Labor (echte Feuer-Objekte). Platzieren gilt als Sprengstoffanschlag — die Fahndung reagiert.
+
+### Jobzentrale
+Beide Jobs in der Jobliste (J-Menü) als „Spezialeinsatz" und „Drogenfahndung" ausgewiesen; Missions-Beschreibungstexte aktualisieren sich live je nach Phase (Bewacher → Befreien / Bewacher → Timer).
+
+### QA
+- 5 neue Harness-Regressionen (W12): Elite-Stats deterministisch, Elite-Schaden statistisch über 40 Schuss (~1,5× bestätigt), Geisel- und Labor-Mission komplett headless durchgespielt inkl. Auszahlung
+- Suite: 23/23 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA 3 Szenarien ohne Anomalie
