@@ -505,3 +505,11 @@ Wer ein Bandenterritorium (U16) hält, muss es verteidigen: Alle ~2–3 Minuten 
 ### QA
 - 5 neue Harness-Regressionen (W17): Plattenwesten-Absorption exakt (92,5 vs 94,0 bei 10 dmg), Perk-Flags, Raid-Start mit 2 Elites, kein Spieler-Heat durch Raids, Abwehr-Erkennung (+$200, Owner bleibt)
 - Suite: 41/41 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke clean
+
+## Hotfix 17.1 — Total-Dominations-Crash behoben
+
+**Root Cause** (durch Idle-QA-Flakiness aufgedeckt, 2 Frame-Exceptions pro ~2 Läufen): Konnte eine Bande (oder der Spieler) ALLE 3 Territorien besitzen, war die Rivalen-Liste leer — `startGangWar` bzw. der Gegenschlasgriff griff auf `undefined` zu → Frame-Exception (Spieloop-Fehler im betroffenen Frame).
+
+**Fix:** Beide Kriegs-Pfade brechen jetzt sauber ab, wenn keine Rivalen mehr existieren (Neuversuch später). Bei Total-Domination gibt es einfach keine automatischen Bandenkriege mehr — der Spieler kann Territorien weiterhin einzeln erobern.
+
+**QA:** Harness 41/41 OK, Fuzz FUZZ_OK, Idle-QA 6× in Folge ohne Fehler und ohne Anomalie.

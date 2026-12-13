@@ -2639,6 +2639,7 @@ function updateGangWars(dt){
    if(mine.length){
     const t=mine[randi(0,mine.length-1)];
     const rivals=gangTurfList().filter(o=>o.owner!=='player');
+    if(!rivals.length){raidT=60;return;}
     const R=rivals[randi(0,rivals.length-1)];
     if(d2(t.x,t.z,P.pos.x,P.pos.z)>100){
      const atk=[];
@@ -2687,6 +2688,7 @@ function updateGangWars(dt){
   const t=turfs[randi(0,2)];
   if(d2(t.x,t.z,P.pos.x,P.pos.z)<150){gangWarT=20;return;}
   const foes=turfs.filter(o=>o.owner!==t.owner);
+  if(!foes.length)return;
   startGangWar(t,foes[randi(0,foes.length-1)]);
  }
 }
