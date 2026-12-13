@@ -468,3 +468,21 @@ Der Radiosender (KeyR, Station 3) liefert beim Umschalten sofort die nächste pe
 ### QA
 - 4 neue Harness-Regressionen (W15): Sichtbarkeits-Umschaltung ferne/nah, Despawn ferner Leichen trotz LOD, Tracer-Cap, Feuer-Cap
 - Suite: 34/34 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke-Test ohne Anomalie
+
+## Update 16 — Territoriale Eroberung + Territorien-Persistenz
+
+### Bugfix: Territorien sind jetzt persistent
+`gangTurfList()` erzeugte bei jedem Aufruf neue Objekte — Übernahmen aus Update 13 verfielen beim nächsten Krieg still. Die Territorien leben jetzt in einem Cache: Besitzerwechsel (durch Bandenkriege oder den Spieler) bleiben dauerhaft erhalten.
+
+### Spieler-Eroberung
+Wer 3 Bandenmitglieder des Besitzer-Clans im Revier (80 m Radius) ausschaltet, übernimmt das Territorium:
+- Live-Fortschritt als Toast („Territorium erzittert (1/3)")
+- Nach 90 s ohne neue Kills verfällt der Druck
+- Eroberung mit Toast, NEWS-24-Meldung („Neue Macht: Unbekannte Crew übernimmt …") und XP
+
+### Territoriums-Wirtschaft
+Jedes eroberte Revier zahlt $120 pro 45-Sekunden-Zyklus (neben den Kontrollpunkt-Einnahmen) — Erobern lohnt sich, aber: Bandenkriege greifen auch Spieler-Territorien an, und die Polizei reagiert auf die Gefechte.
+
+### QA
+- 4 neue Harness-Regressionen (W16): Territorien-Zustand, Eroberung durch 3 Spieler-Kills, Einnahmen-Auszahlung (>$0 nachweislich geflossen), Owner-Persistenz über Frames
+- Suite: 37/37 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke clean

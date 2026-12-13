@@ -2509,6 +2509,7 @@ function damageHuman(h,dmg,head,dir,fromPlayer){
    if(h.faction==='cop'&&S.wanted<5){S.wanted++;S.wantedT=0;toastMsg('FAHNDUNG ERHÖHT: '+S.wanted+' STERNE');}
    if(h.faction==='civ')crimeEvent(h.pos.x,h.pos.z,4,'Mord');
   }
+  if(h.gangId&&fromPlayer)turfPlayerKill(h);
   if(h.onDeath)h.onDeath(h);
  }
 }
@@ -2586,13 +2587,30 @@ function updateTraffic(dt){
  }
 }
 let cpWar=false,armyTick=0,artyT=35,taxT=45,snipersInit=false,artyHits=0;
-let gangWar=null,gangWarT=140;
+let gangWar=null,gangWarT=140,gangTurfs=null;
 function gangTurfList(){
- return[
+ if(gangTurfs)return gangTurfs;
+ gangTurfs=[
   {name:'Kr\u00e4hen-Territorium',tn:'Kr\u00e4hen',x:poi.blackmarket[0],z:poi.blackmarket[1],owner:'krahen'},
   {name:'Hafenviertel',tn:'Hafenbr\u00fcder',x:poi.harbor[0]-80,z:poi.harbor[1]-40,owner:'hafen'},
   {name:'Industriering',tn:'Asphalt-W\u00f6lfe',x:poi.chimney?poi.chimney[0]:400,z:poi.chimney?poi.chimney[1]:400,owner:'woelfe'}
  ];
+ return gangTurfs;
+}
+function turfPlayerKill(h){
+ const ts=gangTurfList();
+ for(const t of ts){
+  if(t.owner==='player'||t.owner!==h.gangId)continue;
+  if(d2(h.pos.x,h.pos.z,t.x,t.z)>80)continue;
+  t.press=(t.press||0)+1;t.pressT=90;
+  if(t.press>=3){
+   t.owner='player';t.press=0;
+   toastMsg('TERRITORIUM EROBERT: '+t.name+' geh\u00f6rt jetzt dir!',true);
+   pushNews('Neue Macht: Unbekannte Crew \u00fcbernimmt '+t.name);
+   addXP(120);
+  }else toastMsg('Territorium erzittert ('+t.press+'/3) \u2014 weitere K\u00e4mpfe schw\u00e4chen die '+t.tn);
+  return;
+ }
 }
 function startGangWar(t,A){
  const attackers=[],defenders=[];
@@ -2610,6 +2628,9 @@ function startGangWar(t,A){
  pushNews('Bandenkrieg: '+A.tn+' greifen '+t.name+' an');
 }
 function updateGangWars(dt){
+ for(const t of gangTurfList()){
+  if(t.pressT>0){t.pressT-=dt;if(t.pressT<=0)t.press=0;}
+ }
  if(gangWar){
   const aAlive=gangWar.attackers.filter(h=>!h.dead).length;
   const dAlive=gangWar.defenders.filter(h=>!h.dead).length;
@@ -2698,6 +2719,8 @@ function updateCP(dt){
   taxT=45;
   const mine=cps.filter(c=>c.owner==='player').length;
   if(mine>0){const inc=mine*90;S.money+=inc;toastMsg('SCHUTZGELD: +$'+inc+' von '+mine+' Kontrollpunkt(en)');}
+  const myT=gangTurfList().filter(t=>t.owner==='player').length;
+  if(myT>0){const inc2=myT*120;S.money+=inc2;toastMsg('TERRITORIUM: +$'+inc2+' Einnahmen von '+myT+' Bandenrevier(en)');}
  }
  if(!snipersInit){
   snipersInit=true;
