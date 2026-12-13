@@ -2299,10 +2299,11 @@ class Human{
     let bd=this.vision,found=null;
     for(const h of humans){
      if(h.dead||h===this)continue;
-     if(h.faction===this.faction||h.faction==='civ')continue;
+     if(h.faction==='civ')continue;
+     if(h.faction===this.faction&&!(this.gangId&&h.gangId&&h.gangId!==this.gangId))continue;
      if(this.faction==='cop'&&h.faction!=='gang')continue;
      if(this.faction==='army'&&h.faction!=='gang')continue;
-     if(this.faction==='gang'&&h.faction!=='army'&&h.faction!=='cop')continue;
+     if(this.faction==='gang'&&h.faction!=='army'&&h.faction!=='cop'&&!(this.gangId&&h.gangId&&h.gangId!==this.gangId))continue;
      const dd=d2(this.pos.x,this.pos.z,h.pos.x,h.pos.z);
      if(dd<bd&&canSeePoint(this.pos.x,this.pos.y+1.55,this.pos.z,h.pos.x,h.pos.y+1.2,h.pos.z)){bd=dd;found=h;}
     }
@@ -2584,6 +2585,50 @@ function updateTraffic(dt){
  }
 }
 let cpWar=false,armyTick=0,artyT=35,taxT=45,snipersInit=false,artyHits=0;
+let gangWar=null,gangWarT=140;
+function gangTurfList(){
+ return[
+  {name:'Kr\u00e4hen-Territorium',tn:'Kr\u00e4hen',x:poi.blackmarket[0],z:poi.blackmarket[1],owner:'krahen'},
+  {name:'Hafenviertel',tn:'Hafenbr\u00fcder',x:poi.harbor[0]-80,z:poi.harbor[1]-40,owner:'hafen'},
+  {name:'Industriering',tn:'Asphalt-W\u00f6lfe',x:poi.chimney?poi.chimney[0]:400,z:poi.chimney?poi.chimney[1]:400,owner:'woelfe'}
+ ];
+}
+function startGangWar(t,A){
+ const attackers=[],defenders=[];
+ for(let i=0;i<3;i++){
+  const h=new Human('gang',t.x+rand(-28,28),t.z+rand(-28,28));
+  h.gangId=A.owner;h.vision=70;h.range=55;h.dmg=9;attackers.push(h);
+ }
+ for(let i=0;i<3;i++){
+  const h=new Human('gang',t.x+rand(-28,28),t.z+rand(-28,28));
+  h.gangId=t.owner;h.vision=70;h.range=55;h.dmg=9;defenders.push(h);
+ }
+ gangWar={turf:t,att:A.owner,attName:A.tn,attackers,defenders};
+ crimeEvent(t.x,t.z,3,'Bandenkrieg: '+A.tn+' gegen '+t.tn,false);
+ toastMsg('RADIO: Bandenkrieg! '+A.tn+' greifen '+t.name+' an',true);
+}
+function updateGangWars(dt){
+ if(gangWar){
+  const aAlive=gangWar.attackers.filter(h=>!h.dead).length;
+  const dAlive=gangWar.defenders.filter(h=>!h.dead).length;
+  if(aAlive===0||dAlive===0){
+   const t=gangWar.turf;
+   if(dAlive===0){t.owner=gangWar.att;toastMsg('RADIO: Die '+gangWar.attName+' haben '+t.name+' \u00fcbernommen!',true);}
+   else toastMsg('RADIO: '+t.name+' wurde verteidigt \u2014 die '+gangWar.attName+' sind zerschlagen',true);
+   gangWar=null;gangWarT=rand(100,200);
+  }
+  return;
+ }
+ gangWarT-=dt;
+ if(gangWarT<=0){
+  gangWarT=rand(140,260);
+  const turfs=gangTurfList();
+  const t=turfs[randi(0,2)];
+  if(d2(t.x,t.z,P.pos.x,P.pos.z)<150){gangWarT=20;return;}
+  const foes=turfs.filter(o=>o.owner!==t.owner);
+  startGangWar(t,foes[randi(0,foes.length-1)]);
+ }
+}
 const artyJobs=[];
 function updateCP(dt){
  cpWar=cps.some(c=>c.owner!=='army');
@@ -2644,6 +2689,7 @@ function updateCP(dt){
   const aj=artyJobs[i];aj.t-=dt;
   if(aj.t<=0){artyJobs.splice(i,1);artyHits++;explosion(V3(aj.x,groundY(aj.x,aj.z)+.5,aj.z),9,110,false);}
  }
+ updateGangWars(dt);
  taxT-=dt;
  if(taxT<=0){
   taxT=45;

@@ -418,3 +418,21 @@ Beide Jobs in der Jobliste (J-Menü) als „Spezialeinsatz" und „Drogenfahndun
 ### QA
 - 5 neue Harness-Regressionen (W12): Elite-Stats deterministisch, Elite-Schaden statistisch über 40 Schuss (~1,5× bestätigt), Geisel- und Labor-Mission komplett headless durchgespielt inkl. Auszahlung
 - Suite: 23/23 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA 3 Szenarien ohne Anomalie
+
+## Update 13 — Bandenterritorialkämpfe
+
+### Drei Bandenterritorien
+Krähen-Territorium (Schwarzmarkt-Areal), Hafenviertel (Hafenbrüder) und Industriering (Asphalt-Wölfe) — jedes mit Besitzer, der sich durch übernommene Kriege dynamisch ändert.
+
+### Automatische Bandenkriege
+Alle ~2–4 Minuten greift eine rivalisierende Bande ein fremdes Territorium an (3 Angreifer vs 3 Verteidiger). Die Gang-KI bekämpft jetzt erstmals **feindliche Banden mit eigener Banden-ID** — nicht nur Polizei/Army. Nur Kriege außerhalb von 150 m um den Spieler starten (kein Idle-Griefing).
+
+### Konsequenzen
+- **Übernahme:** Stirbt die Verteidigung, wechselt der Besitzer des Territoriums — RADIO-Meldung
+- **Verteidigung:** Sterben die Angreifer, bleibt der Besitzer — RADIO-Meldung
+- **Polizei reagiert:** Jeder Krieg meldet sich als „Bandenkrieg"-Vorfall über die Fremd-Attributions-Kette (Update 10.2): Streifen fahren zum Tatort, der Spieler bekommt keinen Heat
+- Der Spieler kann sich einmischen: Wer Angreifer oder Verteidiger ausschaltet, entscheidet die Übernahme
+
+### QA
+- 4 neue Harness-Regressionen (W13): Krieg startet deterministisch, Banden-KI verursacht echte Verluste gegeneinander, kein Spieler-Heat/Wanted durch Bandenkriege, Territorial-Übernahme nach Auslöschen der Angreifer
+- Suite: 27/27 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA ohne Anomalie
