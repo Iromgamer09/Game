@@ -436,3 +436,20 @@ Alle ~2–4 Minuten greift eine rivalisierende Bande ein fremdes Territorium an 
 ### QA
 - 4 neue Harness-Regressionen (W13): Krieg startet deterministisch, Banden-KI verursacht echte Verluste gegeneinander, kein Spieler-Heat/Wanted durch Bandenkriege, Territorial-Übernahme nach Auslöschen der Angreifer
 - Suite: 27/27 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA ohne Anomalie
+
+## Update 14 — Dynamisches Radio-News-System
+
+### NEWS 24 — die Welt berichtet über sich selbst
+Neues News-Event-System: Wertgeschehen wird in einer Schlagzeilen-Queue gesammelt und als „NEWS 24 | …"-Meldung ausgestrahlt (mit Jingle). Bei tagesaktuellen Häufungen (mehr als 1 Meldung in der Warteschlange) verdichtet sich die Ausstrahlung auf alle 12 Sekunden — Breaking-News-Kadenz.
+
+### Quellen
+- **Fahndungsstufen:** Jede Eskalation erzeugt eine stufengerechte Meldung („Polizei sucht Verdächtigen" → „SEK alarmiert — landesweite Fahndung")
+- **Bandenkriege (U13):** Kriegsbeginn, Machtwechsel und erfolgreiche Verteidigung werden gemeldet
+- **Wetterumschwünge:** „Wetterbericht: Regen zieht über die Freiheitsstadt auf" (usw.)
+
+### NACHRICHTEN 24-Sender
+Der Radiosender (KeyR, Station 3) liefert beim Umschalten sofort die nächste pending Schlagzeile — Radio hören lohnt sich.
+
+### QA
+- 3 neue Harness-Regressionen (W14): Queue-Verwaltung (Cap 6), automatische Auslieferung als Toast innerhalb von 50 s Spielzeit, Fahndungsstufen erzeugen stufengerechte Meldungen
+- Suite: 30/30 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA ohne Anomalie

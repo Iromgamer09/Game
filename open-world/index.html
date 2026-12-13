@@ -314,7 +314,7 @@ function updateSky(dt){
     const opts=['clear','clear','clear','rain','fog','storm','snow','hail'];
     weather=opts[randi(0,opts.length-1)];
     weatherUntil=nowT+rand(120,420);
-    if(weather!=='clear')toastMsg('Wetterumschwung: '+(weather==='rain'?'Regen':weather==='fog'?'Nebel':weather==='snow'?'Schnee':weather==='hail'?'Hagel':'Gewitter'));
+    if(weather!=='clear'){const wn=(weather==='rain'?'Regen':weather==='fog'?'Nebel':weather==='snow'?'Schnee':weather==='hail'?'Hagel':'Gewitter');toastMsg('Wetterumschwung: '+wn);pushNews('Wetterbericht: '+wn+' zieht \u00fcber die Freiheitsstadt auf');}
   }
   rainAmt=lerp(rainAmt,(weather==='rain'||weather==='storm')?1:0,dt*.5);
   snowAmt=lerp(snowAmt,weather==='snow'?1:0,dt*.5);
@@ -1505,7 +1505,7 @@ addEventListener('keydown',e=>{
  if(!started)return;
  if(P.dead&&e.code!=='F9')return;
  switch(e.code){
-  case 'KeyR':if(P.inVehicle){const st=['FREIHEIT FM','ROCK WELLE 88.8','NACHRICHTEN 24','NEUE WELLE 101.3'];P.radioSt=((P.radioSt||0)+1)%4;toastMsg('RADIO: '+st[P.radioSt]);const base=[240,320,180,420][P.radioSt];tone(base,.2,.18);setTimeout(()=>tone(base*1.3,.18,.14),200);setTimeout(()=>tone(base*1.65,.24,.12),420);}else startReload();break;
+  case 'KeyR':if(P.inVehicle){const st=['FREIHEIT FM','ROCK WELLE 88.8','NACHRICHTEN 24','NEUE WELLE 101.3'];P.radioSt=((P.radioSt||0)+1)%4;toastMsg('RADIO: '+st[P.radioSt]);if(P.radioSt===2&&newsQ.length){toastMsg('NEWS 24 | '+newsQ.shift(),true);}const base=[240,320,180,420][P.radioSt];tone(base,.2,.18);setTimeout(()=>tone(base*1.3,.18,.14),200);setTimeout(()=>tone(base*1.65,.24,.12),420);}else startReload();break;
   case 'KeyH':if(P.inVehicle){tone(430,.35,.25,'square');tone(330,.35,.16,'square');}else useMedkit();break;
   case 'KeyG':if(S.ownedWeapons.grenade)switchWeapon('grenade');break;
   case 'KeyF':if(P.dog)dogCommand();break;
@@ -2606,6 +2606,7 @@ function startGangWar(t,A){
  gangWar={turf:t,att:A.owner,attName:A.tn,attackers,defenders};
  crimeEvent(t.x,t.z,3,'Bandenkrieg: '+A.tn+' gegen '+t.tn,false);
  toastMsg('RADIO: Bandenkrieg! '+A.tn+' greifen '+t.name+' an',true);
+ pushNews('Bandenkrieg: '+A.tn+' greifen '+t.name+' an');
 }
 function updateGangWars(dt){
  if(gangWar){
@@ -2613,8 +2614,8 @@ function updateGangWars(dt){
   const dAlive=gangWar.defenders.filter(h=>!h.dead).length;
   if(aAlive===0||dAlive===0){
    const t=gangWar.turf;
-   if(dAlive===0){t.owner=gangWar.att;toastMsg('RADIO: Die '+gangWar.attName+' haben '+t.name+' \u00fcbernommen!',true);}
-   else toastMsg('RADIO: '+t.name+' wurde verteidigt \u2014 die '+gangWar.attName+' sind zerschlagen',true);
+   if(dAlive===0){t.owner=gangWar.att;toastMsg('RADIO: Die '+gangWar.attName+' haben '+t.name+' \u00fcbernommen!',true);pushNews('Machtwechsel: '+gangWar.attName+' kontrollieren jetzt '+t.name);}
+   else toastMsg('RADIO: '+t.name+' wurde verteidigt \u2014 die '+gangWar.attName+' sind zerschlagen',true);pushNews(t.name+' verteidigt \u2014 '+gangWar.attName+' zerschlagen');
    gangWar=null;gangWarT=rand(100,200);
   }
   return;
@@ -2690,6 +2691,7 @@ function updateCP(dt){
   if(aj.t<=0){artyJobs.splice(i,1);artyHits++;explosion(V3(aj.x,groundY(aj.x,aj.z)+.5,aj.z),9,110,false);}
  }
  updateGangWars(dt);
+ updateNews(dt);
  taxT-=dt;
  if(taxT<=0){
   taxT=45;
@@ -2794,11 +2796,24 @@ function crimeEvent(x,z,sev,reason,blame){
  if(S.wanted>old)toastMsg(reason+' — Zeugen rufen die Polizei! FAHNDUNG: '+S.wanted+' STERNE',true);
  else toastMsg('Verbrechen gemeldet: '+reason);
 }
+let newsQ=[],newsCd=25;
+function pushNews(t){newsQ.push(t);if(newsQ.length>6)newsQ.shift();}
+function updateNews(dt){
+ newsCd-=dt;
+ if(newsCd<=0){
+  if(newsQ.length){
+   newsCd=newsQ.length>1?12:42;
+   toastMsg('NEWS 24 | '+newsQ.shift(),true);
+   tone(520,.12,.09);tone(680,.14,.09);
+  }else newsCd=8;
+ }
+}
 function updateWantedFromHeat(){
  let w=0;
  for(let i=5;i>=1;i--)if(heat>=WTHRESH[i]){w=i;break;}
  if(w>S.wanted){
   tone(440,.2,.3);tone(330,.25,.3);
+  pushNews(['Polizei sucht Verd\u00e4chtigen im Stadtgebiet','Fahndungsstufe '+w+' \u2014 Polizei verdoppelt Streifen','Gro\u00dfalarm: Einsatzkr\u00e4fte r\u00fccken aus','Polizeihubschrauber \u00fcber der Stadt gesichtet','SEK alarmiert \u2014 landesweite Fahndung'][Math.min(4,w-1)]);
   if(huntPhase==='none'){
    huntPhase='suche';
    if(!lastKnownPos)lastKnownPos={x:P.pos.x,z:P.pos.z};
