@@ -1190,6 +1190,7 @@ function rayCast(o,d,maxT,skip){
  return best;
 }
 function addTracer(a,b){
+ if(tracers.length>40){const o=tracers.shift();scene.remove(o.l);if(o.l.geometry&&o.l.geometry.dispose)o.l.geometry.dispose();if(o.l.material&&o.l.material.dispose)o.l.material.dispose();}
  const g=new THREE.BufferGeometry().setFromPoints([a.clone(),b.clone()]);
  const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffdf9a,transparent:true,opacity:.85}));
  scene.add(l);tracers.push({l,t:0});
@@ -2739,7 +2740,20 @@ function updateCP(dt){
  }
 }
 function updateHumans(dt){
- for(let i=humans.length-1;i>=0;i--)humans[i].update(dt);
+ for(let i=humans.length-1;i>=0;i--){
+  const h=humans[i];
+  const pd=d2(h.pos.x,h.pos.z,P.pos.x,P.pos.z);
+  if(h.mesh&&h.mesh.visible!==undefined)h.mesh.visible=pd<160;
+  if(pd>140&&!h.dead&&h.state!=='combat'&&!h.provoked&&h.faction!=='cop'&&h.faction!=='army'){
+   h.lodAcc=(h.lodAcc||0)+dt;
+   if(h.lodAcc<.05)continue;
+   const acc=h.lodAcc;h.lodAcc=0;
+   h.update(acc);
+  }else{
+   h.lodAcc=0;
+   h.update(dt);
+  }
+ }
  civilianTopUp();
  updateCP(dt);
 }
@@ -4726,6 +4740,7 @@ function updateBoatPatrol(dt){
  }
 }
 function updateFires(dt){
+ if(activeFires.length>30)activeFires.splice(0,activeFires.length-30);
  for(let i=activeFires.length-1;i>=0;i--){
   const f=activeFires[i];
   f.t+=dt;f.acc+=dt;

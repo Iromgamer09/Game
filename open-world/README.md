@@ -453,3 +453,18 @@ Der Radiosender (KeyR, Station 3) liefert beim Umschalten sofort die nächste pe
 ### QA
 - 3 neue Harness-Regressionen (W14): Queue-Verwaltung (Cap 6), automatische Auslieferung als Toast innerhalb von 50 s Spielzeit, Fahndungsstufen erzeugen stufengerechte Meldungen
 - Suite: 30/30 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA ohne Anomalie
+
+## Update 15 — Performance-LOD
+
+### Human-Level-of-Detail
+- **Ferner Ring (>140 m):** Unbeteiligte Menschen (keine Kämpfer, keine Polizei/Army) werden mit 1/3 der Update-Rate simuliert (akkumulierte dt-Zyklen) — bei 85+ Menschen spart das rund die Hälfte der KI-Kosten
+- **Kämpfer immer Vollrate:** state=combat, provozierte Banden und Polizei/Army werden nie gedrosselt — Feuergefechte, Fahndungen und Bandenkriege (U13) bleiben Millisekunden-reaktiv
+- **Mesh-Sichtbarkeit:** Jenseits von 160 m werden Menschen-Renderings deaktiviert (Nebel/Draw-Distanz kaschieren das)
+
+### FX-Kontingente
+- **Tracer-Cap (40):** Älteste Tracer werden mit sauberem Geometry/Material-Dispose recycled — Schusssalven können die Szene nicht fluten
+- **Feuer-Cap (30):** Aktive Feuer werden begrenzt (neben dem vorhandenen Bursts-Cap von 170)
+
+### QA
+- 4 neue Harness-Regressionen (W15): Sichtbarkeits-Umschaltung ferne/nah, Despawn ferner Leichen trotz LOD, Tracer-Cap, Feuer-Cap
+- Suite: 34/34 Checks OK, Fuzz 140 Iterationen 0 Fehler, Idle-QA + Smoke-Test ohne Anomalie
