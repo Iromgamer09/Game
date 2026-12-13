@@ -1,4 +1,4 @@
-# OPEN WORLD — Freiheitsstadt
+# WORLD WITHOUT LIMITS
 
 Ein spielbares First-Person-Open-World-Spiel für den Browser — in **einer einzigen HTML-Datei** (Three.js r160 via CDN, keine Installation, keine Assets).
 
@@ -369,3 +369,31 @@ Neuer Test-Aufbau `/tmp/idle.mjs`: Headless-Simulation mit Überwachung von want
 
 ### Verifikation
 `node --check` SYNTAX_OK · Harness `NO_ERRORS` (W10 + W10X alle OK, THERMAL stabil `OK` nach Test-Isolation) · Hunt `NO_ERRORS` (`EVADED=true`) · Fuzz `FUZZ_OK` (140 Iterationen, 0 Fehler) · Idle 3× clean
+
+## Update 11 — Rebranding „WORLD WITHOUT LIMITS" + Stabilitäts-Audit
+
+### Rebranding
+- Spieltitel: **WORLD WITHOUT LIMITS** (Fenstertitel + Startbildschirm)
+- Untertitel neutralisiert: „FREIHEITSSTADT · OPEN-WORLD ACTION-SANDBOX · FIRST PERSON" (keine Fremdmarkennamen mehr im UI)
+- Die Welt heißt weiter Freiheitsstadt (eigene Fiktion, bleibt bestehen)
+
+### AAA-Zyklus: Stabilitäts-Audit aller Systeme (Headless-Testfarm neu aufgebaut)
+Komplette Test-Infrastruktur rekonstruiert und erweitert: THREE.js-Stub mit echter Mathematik (Vector3/Quaternion/Matrix4/Color), DOM-Shims, AudioContext-Stub — das Spiel läuft komplett headless in Node.
+
+### Kritischer Bug behoben: NaN-Fahrzeuge/Polizisten (Patch 11a)
+**Root Cause:** Cop-Spawns sollten auf Straßen einrasten — der Code rief aber `nearRoad()` (liefert Boolean) auf und las daraus Koordinaten: `sx = nr[0]` = `undefined` → **NaN-Positionen**. Jeder Polizeispawn in Straßennähe wurde unsichtbar/unauffindbar und kontaminierte Distanz-Checks, KI-Entscheidungen und das Rendering (geflackerte Objekte, cops die „nie ankommen").
+- **Fix:** Neue `snapRoad(x,z,extra)`-Funktion liefert den nächstgelegenen echten Straßenpunkt (Cop-Spawns rasten korrekt auf Straßen ein)
+
+### Verteidigungsnetz (Patch 11b)
+Falls doch je eine NaN-Position entsteht:
+- Fahrzeuge: Position/heading wird repariert, KI-Flags zurückgesetzt (kein Logik-Kontaminations-Firewall)
+- Personen: sauberes Despawnen inkl. Mesh-Dispose
+
+### Neue Harness-Regressionen
+- `W11 NO_NAN` — 600 Fahndungs-Frames: null NaN-Positionen bei Fahrzeugen & Personen
+- `PURSUIT_CAR` deterministisch (AI-Cop-Car bewegt sich 40 m in 2,5 s)
+- `WEAPON_FIRE` prüft Magazin-Verbrauch über 6 Schüsse
+- `W10 THERMAL` als deterministischer Direktpfad-Test (Thermal-Scan schaltet suche→jagd bei hide=1, wanted=4, Heli 143 m)
+
+### Verifikation
+`node --check` SYNTAX_OK · Harness **18/18 OK, NO_ERRORS** · Fuzz **FUZZ_OK** (140 Iterationen, 0 Fehler, NaN- und Bereichs-Invarianten) · Idle-QA **20 min Spielzeit, 0 Anomalien, 0 Fehler** (Stadt-Zentrum / geparktes Fahrzeug / Idle neben Gangs)
