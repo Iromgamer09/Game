@@ -553,3 +553,32 @@ Neuer Dyn-Job im dynamischen Event-Pool (Rollen erweitert auf 26):
 - 5 neue Harness-Regressionen (W19): Elite-SWAT-Van bei 5 Sternen (Panzerung + Elite-Trupp nachweislich gespawnt), SWAT-News-Meldung, Konvoi-Start (Mission + gepanzerter Lead-Van), 3 Bewacher, Beute-Auszahlung (+$950 inkl. Dyn-Bonus) mit Missions-Abschluss, Vergeltungs-Killer gespawnt
 - Zwei reine Test-Bugs aufgedeckt und behoben (Spielcode war korrekt): __TURFS-Export lieferte Kopien ohne Koordinaten (NaN-Playerposition im Test-Fluss), __ARMVANS-Hook pruefte falsches Flag
 - Suite: 53/53 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
+
+## Update 20 — Minimap-POIs, Fahndungs-Balance, Luftfahrzeug-Fixes
+
+### Minimap: 9 POI-Marker (User-Report: Waffenladen nicht sichtbar)
+Neue Modul-Ebene MMPOIS zeichnet Rauten-Marker mit dunkler Kontur auf der Kreismeinimap:
+- Waffenladen (orange #e8a03a), Schwarzmarkt (violett), Krankenhaus (rot), Markt (tuerkis), Polizei (blau), Flughafen (grau), Hafen (cyan), Bank (gelb), Militaerbasis (oliv)
+- Marker werden pro Frame aus echten poi-Koordinaten gezeichnet und scrollen korrekt mit der Karte
+
+### Fahndung deutlich entzerrt (User-Report: zu aggressiv)
+- Cop-Spawn-Intervall: max(4.5, 9-wanted) statt max(3, 8-wanted) (+50% Pause zwischen Trupps)
+- Cop-Deckel: 9 statt 12 aktive Cops im Anker-Umkreis
+- Elite-Chance ab 4 Sternen: 25% statt 40%
+- 5-Sterne-SWAT-Van-Kadenz: 35 s statt 25 s
+- Heli-Feuerrate: 0.8/1.5 s statt 0.5/1.1 s, Trefferchance 28% statt 35%
+- Sperren: alle 26/38 s statt 18/28 s, Thermalscan alle 20 s statt 14 s
+- **Schnellere Abklingphase:** nach 6 s unerkannt (statt 8) klingt Heat mit 0.8+0.05*t/s ab (statt 0.6+0.03*t) — Fahndungen ebben nachweislich schneller ab (Harness: 8.00 -> 6.94 in 1 s vs. 7.40 alte Rate)
+
+### Luftfahrzeuge: 6 Bugfixes (User-Report: sehr verbuggt)
+1. **Polizeihubschrauber stehlen war todesverachtend:** Der gekaperte Heli blieb im noPhys-Modus und stieg beim Fahndungsende auf 80 m und DESPAWNTE MIT SPIELER AN BORD. Jetzt: echtes Physik-Handover (noPhys aus, Spotlight/Beam aufgeräumt, policeHeli-Referenz freigegeben), Toast 'Polizeihubschrauber uebernommen'
+2. **Luftraum-Kollision neu (collideAir):** Heli/Flugzeug prallen jetzt an Gebaeuden ab (hohenbewusst: Kollider-Topp y0+h zaehlt), mit Funkenschlag, Crash-Sound und Schaden — vorher flog man durch alles
+3. **Heli-Deckel 70 m, Flugzeug-Deckel 140 m** — kein Endlos-Aufstieg mehr
+4. **Flugzeug-Sturzflug-Crash:** Bodenkontakt im Sinkflug verursacht jetzt Schaden (speed*0.7) und beendet den Flug — vorher skorbenfreier Aufprall ohne jeden Schaden
+5. **Flugzeug am Boden kollidiert** jetzt ebenfalls (Taxi-Weg durch Gebaeude wars vorher moeglich)
+6. Spieler-Fall nach dem Abspringen nutzt existierende Fall-Damage-Physik und landet sauber (Harness: dy 2.1 m, lebendig)
+
+### QA
+- 14 neue Harness-Regressionen (W20): 9 MMPOI-Eintraege inkl. exakter Waffenladen-Koordinate (-60,-40), Heat-Decay quantitativ schneller, Cop-Kadenz 4.5 s + Cap, Heli-Spawn/Steal-Handover/Deckel/Ausstieg, Plane-Deckel/Crash/Kollision
+- 3 reine Test-Setup-Fehler beim Schreiben der Checks korrigiert (throttle-Verfall, Identity-Vergleich beim Heli-Respawn, Decay-Zweig nur bei huntPhase none)
+- Suite: 67/67 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean

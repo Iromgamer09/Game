@@ -385,6 +385,20 @@ function collideCircle(px,pz,r,feetY){
   }
   return[px,pz];
 }
+function collideAir(px,pz,r,feetY){
+  feetY=feetY||0;
+  for(const c of colliders){
+    if(c.y0+c.h<feetY+1)continue;
+    if(c.y0>feetY+2.5)continue;
+    const nx=clamp(px,c.minX,c.maxX),nz=clamp(pz,c.minZ,c.maxZ);
+    const dx=px-nx,dz=pz-nz,d2v=dx*dx+dz*dz;
+    if(d2v<r*r){
+      if(d2v<1e-8){px=c.maxX+r;}
+      else{const dd=Math.sqrt(d2v);px=nx+dx/dd*r;pz=nz+dz/dd*r;}
+    }
+  }
+  return[px,pz];
+}
 const GN=180,GCELL=(W*2)/GN,GOFF=-W;
 const H=new Float32Array((GN+1)*(GN+1));
 function baseH(x,z){
@@ -1741,7 +1755,9 @@ class Vehicle{
    this.pos.x=P.pos.x+rand(-80,80);this.pos.z=P.pos.z+rand(-80,80);this.pos.y=groundY(this.pos.x,this.pos.z);
    this.heading=0;this.speed=0;this.steer=0;this.throttle=0;this.driver=null;this.ai=false;this.pursuit=false;
   }
-  if(this.noPhys){policeHeliUpdate(this,dt);return;}
+  if(this.noPhys){
+   if(this.driver==='P'){this.noPhys=false;heliCleanup(this);if(policeHeli===this){policeHeli=null;heliSpawnedFor=Math.max(0,heliSpawnedFor-1);}toastMsg('Polizeihubschrauber uebernommen - Steuerung aktiv');return;}
+   policeHeliUpdate(this,dt);return;}
   const cfg=this.cfg;
   if(this.driver&&this.driver!=='P'&&this.driver.hp<=0)this.driver=null;
   if(this.pursuit&&this.driver==='AI')this.pursueAI(dt);
@@ -1765,12 +1781,16 @@ class Vehicle{
    this.vy=lerp(this.vy,lif*14,dt*2);
    if(!fuelOk)this.vy-=9*dt;
    this.pos.y+=this.vy*dt;
+   if(this.pos.y>70){this.pos.y=70;this.vy=Math.min(this.vy,0);}
    const gy=Math.max(groundY(this.pos.x,this.pos.z),.4);
    if(this.pos.y<=gy){this.pos.y=gy;if(this.vy<-8)this.hp-=(this.vy+8)*4;this.vy=0;this.fly=false;}
    else this.fly=true;
    if(this.fly&&fuelOk&&this.driver){
     const fx=Math.sin(this.heading),fz=Math.cos(this.heading);
-    this.pos.x+=fx*this.speed*dt;this.pos.z+=fz*this.speed*dt;
+    const nx2=this.pos.x+fx*this.speed*dt,nz2=this.pos.z+fz*this.speed*dt;
+    const[ca2,cb2]=collideAir(nx2,nz2,this.r*.7,this.pos.y);
+    if(Math.hypot(ca2-nx2,cb2-nz2)>.02){this.hp-=Math.abs(this.speed)*1.1+8;spark(V3(ca2,this.pos.y+.8,cb2),5);tone(110,.12,.3,'sawtooth');this.speed*=-.3;this.pos.x=ca2;this.pos.z=cb2;}
+    else{this.pos.x=nx2;this.pos.z=nz2;}
     this.pitchT=clamp(this.throttle,-1,1)*.28;
    }else this.pitchT=lerp(this.pitchT||0,0,dt*3);
   }else if(this.type==='plane'){
@@ -1779,14 +1799,20 @@ class Vehicle{
    const lift=sstep(24,34,this.speed);
    if(this.fly||lift>=1){
     this.fly=true;
-    this.pos.y+=this.climb*dt*22*this.speed*.02;
+    const ny2=this.pos.y+this.climb*dt*22*this.speed*.02;
+    if(ny2<=gy&&this.climb<0&&this.pos.y>gy+.4){this.hp-=Math.abs(this.speed)*.7;spark(V3(this.pos.x,gy+.5,this.pos.z),6);tone(100,.2,.35,'sawtooth');this.fly=false;}
+    this.pos.y=ny2;
+    if(this.pos.y>140){this.pos.y=140;this.climb=Math.min(this.climb,0);}
     if(this.pos.y<gy)this.pos.y=gy;
     if(this.speed<16){this.fly=false;}
    }else{
     this.pos.y=lerp(this.pos.y,gy,Math.min(1,dt*2.2));
    }
    const fx=Math.sin(this.heading),fz=Math.cos(this.heading);
-   this.pos.x+=fx*this.speed*dt;this.pos.z+=fz*this.speed*dt;
+   const nx3=this.pos.x+fx*this.speed*dt,nz3=this.pos.z+fz*this.speed*dt;
+   const[ca3,cb3]=collideAir(nx3,nz3,this.r*.7,Math.min(this.pos.y,60));
+   if(Math.hypot(ca3-nx3,cb3-nz3)>.02){this.hp-=Math.abs(this.speed)*1.2+10;spark(V3(ca3,this.pos.y+.8,cb3),5);tone(110,.12,.3,'sawtooth');this.speed*=-.3;this.pos.x=ca3;this.pos.z=cb3;}
+   else{this.pos.x=nx3;this.pos.z=nz3;}
    this.pitchT=lerp(this.pitchT||0,this.fly?this.throttle*.2:0,dt*2);
    if(this.pos.y<gy+.05&&Math.abs(this.speed)>4&&groundY(this.pos.x,this.pos.z)<.25){this.speed=0;this.hp-=200*dt;}
   }else if(cfg.water){
@@ -2948,11 +2974,11 @@ function policeHeliUpdate(v,dt){
  v.fireT=(v.fireT||0)-dt;
  const dist=d2(v.pos.x,v.pos.z,P.pos.x,P.pos.z);
  if(v.fireT<=0&&dist<55&&!P.dead&&!searching){
-  v.fireT=S.wanted>=5?.5:1.1;
+  v.fireT=S.wanted>=5?.8:1.5;
   const o=v.pos.clone();
   const d=V3(P.pos.x-o.x,P.pos.y+1-o.y,P.pos.z-o.z).normalize();
   d.x+=rand(-.05,.05);d.y+=rand(-.03,.03);d.z+=rand(-.05,.05);d.normalize();
-  const hitP=Math.random()<.35;
+  const hitP=Math.random()<.28;
   const end=P.pos.clone().add(V3(rand(-1,1),rand(0,1.5),rand(-1,1)));
   addTracer(o,end);
   shotSfx('rifle',vol3(v.pos,.4,200));
@@ -3165,7 +3191,7 @@ function updatePolice(dt){
   }
  }else{
   S.wantedT+=dt;
-  if(S.wantedT>8)heat=Math.max(0,heat-dt*(.6+S.wantedT*.03)*hideFactor);
+  if(S.wantedT>6)heat=Math.max(0,heat-dt*(.8+S.wantedT*.05)*hideFactor);
   updateWantedFromHeat();
   if(S.wanted<=0){huntPhase='none';toastMsg('Fahndung beendet');S.wantedT=0;}
  }
@@ -3173,8 +3199,8 @@ function updatePolice(dt){
  copSpawnT-=dt;
  let activeCops=0;
  for(const h of humans)if(!h.dead&&h.faction==='cop'&&d2(h.pos.x,h.pos.z,anchor.x,anchor.z)<62500)activeCops++;
- if(copSpawnT<=0&&activeCops<Math.min(12,S.wanted*2+2)){
-  copSpawnT=Math.max(3,8-S.wanted);
+ if(copSpawnT<=0&&activeCops<Math.min(9,1+S.wanted*2)){
+  copSpawnT=Math.max(4.5,9-S.wanted);
   const ang=rand(0,6.28),dd=rand(90,150);
   let sx=anchor.x+Math.cos(ang)*dd,sz=anchor.z+Math.sin(ang)*dd;
   const nr=snapRoad(sx,sz,30);
@@ -3182,7 +3208,7 @@ function updatePolice(dt){
   if(S.wanted>=4&&Math.random()<.4){
    spawnVehicle('swat',sx,sz,rand(0,6.28));
    for(let i=0;i<2;i++){
-    const sw=new Human('swat',sx+rand(-3,3),sz+rand(-3,3),{elite:S.wanted>=4&&Math.random()<.4});
+    const sw=new Human('swat',sx+rand(-3,3),sz+rand(-3,3),{elite:S.wanted>=4&&Math.random()<.25});
     sw.lastSeen={x:anchor.x,z:anchor.z};sw.state='combat';
     if(sw.elite)toastMsg('FUNK: Elitekommando im Einsatz!');
    }
@@ -3215,7 +3241,7 @@ function updatePolice(dt){
  if(S.wanted>=2){
   roadblockT-=dt;
   if(roadblockT<=0){
-   roadblockT=S.wanted>=4?18:28;
+   roadblockT=S.wanted>=4?26:38;
    spawnRoadblock(anchor.x,anchor.z);
    if(S.wanted>=4)spawnRoadblock(anchor.x,anchor.z);
   }
@@ -3223,7 +3249,7 @@ function updatePolice(dt){
  if(S.wanted>=4&&policeHeli&&!policeHeli.destroyed){
   thermT-=dt;
   if(thermT<=0){
-   thermT=14;
+   thermT=20;
    const tspd=P.inVehicle?Math.abs(P.inVehicle.speed):Math.hypot(P.vel.x,P.vel.z);
    const thd=d2(policeHeli.pos.x,policeHeli.pos.z,P.pos.x,P.pos.z);
    if(thd<22500&&tspd>7&&hideFactor>=.7){
@@ -3257,7 +3283,7 @@ function updatePolice(dt){
  if(policeHeli&&policeHeli.destroyed){policeHeli=null;heliSpawnedFor=0;}
  if(S.wanted>=3&&!policeHeli&&heliSpawnedFor<S.wanted){spawnPoliceHeli();heliSpawnedFor=S.wanted;}
  if(S.wanted>=5&&!policeHeli){heliCd-=dt;if(heliCd<=0){spawnPoliceHeli();heliCd=20;}}
- if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=25;
+ if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=35;
   const ang=rand(0,6.28);
   const van=spawnVehicle('swat',P.pos.x+Math.cos(ang)*130,P.pos.z+Math.sin(ang)*130,rand(0,6.28));
   if(van){van.driver='AI';van.ai=true;van.pursuit=true;van.turnMul=1.15;van.armor=true;van.hp=Math.min(400,van.hp*1.5);}
@@ -5910,6 +5936,7 @@ function updateHUD(dt){
  else if(objEl)objEl.textContent=S.mission?S.mission.desc():'';
 }
 const mmCanvas=document.getElementById('minimap'),mmCtx=mmCanvas.getContext('2d');
+const MMPOIS=[[poi.gunshop,'#e8a03a'],[poi.blackmarket,'#b04ae8'],[poi.hospital,'#e86a6a'],[poi.market,'#3ad2a0'],[poi.police,'#4a8ae8'],[poi.airport,'#c8c8c8'],[poi.harbor,'#4ac8e8'],[poi.bank,'#e8d04a'],[poi.baseG,'#6a8a4a']];
 function updateMinimap(){
  const R=mmR;
  const sc=200/(R*2);
@@ -5938,6 +5965,13 @@ function updateMinimap(){
   mmCtx.strokeStyle=cp.owner==='army'?'#6a8a4a':cp.owner==='gang'?'#e84a4a':'#3a7ae8';
   mmCtx.lineWidth=2;
   mmCtx.beginPath();mmCtx.arc(mx,my,5,0,6.28);mmCtx.stroke();
+ }
+ for(const pm of MMPOIS){
+  if(!pm[0])continue;
+  const[mx,my]=w2m(pm[0][0],pm[0][1]);
+  mmCtx.fillStyle=pm[1];
+  mmCtx.strokeStyle='rgba(0,0,0,.75)';mmCtx.lineWidth=1;
+  mmCtx.beginPath();mmCtx.moveTo(mx,my-3.5);mmCtx.lineTo(mx+3.5,my);mmCtx.lineTo(mx,my+3.5);mmCtx.lineTo(mx-3.5,my);mmCtx.closePath();mmCtx.fill();mmCtx.stroke();
  }
  const m=missionMarkerPos();
  if(m){
