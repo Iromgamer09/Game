@@ -1026,13 +1026,14 @@ const WPN={
  grenade:{name:'GRANATE',thrown:true,price:250},
  smoke:{name:'RAUCHGRANATE',thrown:true,smoke:true,price:150},
  lmg:{name:'M-249 LMG',dmg:24,head:2.5,mag:100,rate:.085,spread:.045,recoil:.014,range:180,auto:true,kind:'rifle',price:5200,ammoPrice:300,reloadT:4.6},
- magnum:{name:'K-6 MAGNUM',dmg:70,head:3.5,mag:6,rate:.7,spread:.008,recoil:.05,range:160,auto:false,kind:'pistol',price:3200,ammoPrice:140,reloadT:2.4}
+ magnum:{name:'K-6 MAGNUM',dmg:70,head:3.5,mag:6,rate:.7,spread:.008,recoil:.05,range:160,auto:false,kind:'pistol',price:3200,ammoPrice:140,reloadT:2.4},
+ minigun:{name:'XM-6 MINIGUN',dmg:18,head:2.2,mag:200,rate:.05,spread:.05,recoil:.006,range:150,auto:true,kind:'rifle',price:12000,ammoPrice:500,reloadT:6.5}
 };
-const WORDER=['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke','lmg','magnum'];
+const WORDER=['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke','lmg','magnum','minigun'];
 function initAmmo(){for(const id in WPN){if(!S.ammo[id])S.ammo[id]=WPN[id].thrown?0:{mag:WPN[id].mag,res:Math.ceil(WPN[id].mag*4)};}S.ammo.grenade=S.inv.grenade;S.ammo.smoke=S.inv.smoke;}
 initAmmo();
 function skillVal(id){return S.skills[id]||0;}
-const maxHp=()=>100+25*skillVal('vital')+(P.buffs&&P.buffs.vita>0?25:0);
+const maxHp=()=>100+25*skillVal('vital')+(P.buffs&&P.buffs.vita>0?25:0)+(S.perks.ironheart?25:0);
 const stamMax=()=>100*(1+.25*skillVal('fit'));
 const dmgMul=()=>1+.1*skillVal('gun');
 const recoilMul=()=>1-.2*skillVal('gun');
@@ -1272,7 +1273,7 @@ function updateProjectiles(dt){
   if(!hit)for(const v of vehicles){if(!v.destroyed&&d2(v.pos.x,v.pos.z,p.pos.x,p.pos.z)<v.r+.3&&p.pos.y>v.pos.y&&p.pos.y<v.pos.y+2.4){hit=true;break;}}
   p.fuse-=dt;
   if(hit||p.fuse<=0){
-   if(p.kind==='grenade'){explosion(p.pos,6.5,120,p.fromPlayer);}
+   if(p.kind==='grenade'){explosion(p.pos,(p.fromPlayer&&S.perks.demo)?9.75:6.5,120,p.fromPlayer);}
    else if(p.kind==='smoke'){
     smokeZones.push({x:p.pos.x,z:p.pos.z,y:Math.max(p.pos.y,groundY(p.pos.x,p.pos.z))+1.4,r:7,t:24});
     tone(300,.4,.2,'sine');
@@ -2613,7 +2614,7 @@ function updateTraffic(dt){
  }
 }
 let cpWar=false,armyTick=0,artyT=35,taxT=45,snipersInit=false,artyHits=0;
-let gangWar=null,gangWarT=140,gangTurfs=null,turfRaid=null,raidT=120;
+let gangWar=null,gangWarT=140,gangTurfs=null,turfRaid=null,raidT=120,armyStrike=null,strikeT=90;
 function gangTurfList(){
  if(gangTurfs)return gangTurfs;
  gangTurfs=[
@@ -2656,6 +2657,44 @@ function startGangWar(t,A){
 function updateGangWars(dt){
  for(const t of gangTurfList()){
   if(t.pressT>0){t.pressT-=dt;if(t.pressT<=0)t.press=0;}
+ }
+ if(!armyStrike){
+  const turfs2=gangTurfList();
+  if(turfs2.every(t2=>t2.owner==='player')){
+   strikeT-=dt;
+   if(strikeT<=0){
+    const t2=turfs2[randi(0,turfs2.length-1)];
+    if(d2(t2.x,t2.z,P.pos.x,P.pos.z)>80){
+     const atk2=[];
+     for(let i2=0;i2<4;i2++){
+      const s2=new Human('soldier',t2.x+rand(-50,50),t2.z+rand(-50,50),{elite:i2===0});
+      s2.lastSeen={x:P.pos.x,z:P.pos.z};s2.state='combat';atk2.push(s2);
+     }
+     armyStrike={turf:t2,attackers:atk2,t:90};
+     toastMsg('MILITAER-GEGENSCHLAG: Der Staat greift '+t2.name+' an!',true);
+     pushNews('Grossoperation: Armee rueckt zu '+t2.name+' aus');
+     strikeT=150;
+    }else strikeT=20;
+   }
+  }else strikeT=Math.max(strikeT,90);
+ }
+ if(armyStrike){
+  const alive2=armyStrike.attackers.filter(h=>!h.dead).length;
+  if(alive2===0){
+   S.money+=400;addXP(100);
+   toastMsg('MILITAER-OPERATION ZERSCHLAGEN: +$400 \u2014 das Imperium haelt!',true);
+   pushNews('Imperium wehrt Militaeroffensive bei '+armyStrike.turf.name+' ab');
+   armyStrike=null;strikeT=150;
+  }else{
+   armyStrike.t-=dt;
+   if(armyStrike.t<=0){
+    const t3=armyStrike.turf,ids=['krahen','hafen','woelfe'];
+    t3.owner=ids[randi(0,2)];
+    toastMsg('IMPERIUM VERLOREN: '+t3.name+' wird vom Militaer besetzt und uebergeben!',true);
+    pushNews('Kriegsrecht: Armee besetzt '+t3.name);
+    armyStrike=null;strikeT=150;
+   }
+  }
  }
  if(!gangWar&&!turfRaid){
   raidT-=dt;
@@ -3355,13 +3394,13 @@ function handleMenuAction(fn,args){
    S.ownedWeapons[id]=true;if(!S.ammo[id])S.ammo[id]={mag:w.mag,res:w.mag*3};
    if(w.thrown)S.inv[id]+=3,S.ammo[id]=S.inv[id];
    toastMsg(w.name+' gekauft');switchWeapon(id);
-   openShop('gun');break;
+   openShop(id==='minigun'?'black':'gun');break;
   }
   case 'buyAmmo':{
    const id=args[0],w=WPN[id];if(!w)return;
    if(w.thrown){if(!spendMoney(150)){toastMsg('Nicht genug Geld');return;}S.inv[id]+=3;S.ammo[id]=S.inv[id];}
    else{if(!spendMoney(w.ammoPrice)){toastMsg('Nicht genug Geld');return;}S.ammo[id].res+=w.mag*3;}
-   toastMsg('Munition gekauft');openShop('gun');break;
+   toastMsg('Munition gekauft');openShop(args[0]==='minigun'?'black':'gun');break;
   }
   case 'buyItem':{
    const item=args[0],prices={armor:300,medkit:60};
@@ -3460,14 +3499,15 @@ function handleMenuAction(fn,args){
    closeMenu();break;
   }
   case 'buyPerk':{
-   const pk=args[0],pp={powerbank:250,gps:350,laser:650,extmag:800,hpammo:500,penammo:600,plated:900,quickhand:700,stims:750};
+   const pk=args[0],pp={powerbank:250,gps:350,laser:650,extmag:800,hpammo:500,penammo:600,plated:900,quickhand:700,stims:750,demo:1100,ironheart:1500};
    if(S.perks[pk]){toastMsg('Bereits gekauft');openShop('black');return;}
    if(!spendMoney(pp[pk]||0)){toastMsg('Nicht genug Geld');return;}
    S.perks[pk]=true;
    if(pk==='extmag'){
     for(const id in S.ownedWeapons){const w=WPN[id];if(w&&!w.thrown){w.mag=Math.ceil(w.mag*1.4);const am=S.ammo[id];if(am)am.mag=Math.min(am.mag,w.mag);}}
     toastMsg('Verlängerte Magazine montiert!');
-   }else toastMsg({powerbank:'Powerbank: Handy-Heilung $40',gps:'GPS: Minimap-Zoom mit +/-',laser:'Laserpointer montiert',hpammo:'HP-Munition eingelagert',penammo:'Durchschlag-Munition eingelagert',plated:'Schwere Plattenweste angelegt',quickhand:'Schnellader installiert',stims:'Kampfstimulanzien im Blut'}[pk]);
+   }else toastMsg({powerbank:'Powerbank: Handy-Heilung $40',gps:'GPS: Minimap-Zoom mit +/-',laser:'Laserpointer montiert',hpammo:'HP-Munition eingelagert',penammo:'Durchschlag-Munition eingelagert',plated:'Schwere Plattenweste angelegt',quickhand:'Schnellader installiert',stims:'Kampfstimulanzien im Blut',demo:'Sprengmeister: Granaten +50% Radius',ironheart:'Adrenalin-Implantat: +25 Max-HP'}[pk]);
+   if(pk==='ironheart')P.hp=Math.min(maxHp(),P.hp+25);
    updateAmmoUI();openShop('black');break;
   }
   case 'tune':{
@@ -3644,6 +3684,13 @@ function openShop(kind){
   html+='<div class="row"><span>Schnellader — 35% schnelleres Nachladen</span><button data-a="buyPerk:quickhand"'+(S.perks.quickhand?' disabled':'')+'>$700</button></div>';
   html+='<div class="row"><span>Kampfstimulanzien — +12% Laufgeschwindigkeit</span><button data-a="buyPerk:stims"'+(S.perks.stims?' disabled':'')+'>$750</button></div>';
   html+='<div class="row"><span>Mysteriöse Kiste — zufällige Beute</span><button data-a="lootcase">$1000</button></div>';
+  if(gangTurfList().filter(t=>t.owner==='player').length>=3){
+   html+='<div class="row"><span>\u2014 ELITEN-WAFFENKAMMER (Imperium) \u2014</span></div>';
+   html+='<div class="row"><span>XM-6 Minigun \u2014 200 Schuss Trommel</span><button data-a="buyWpn:minigun"'+(S.ownedWeapons.minigun?' disabled':'')+'>$12000</button></div>';
+   html+='<div class="row"><span>Minigun-Munition x600</span><button data-a="buyAmmo:minigun">$500</button></div>';
+   html+='<div class="row"><span>Sprengmeister \u2014 Granaten +50% Radius</span><button data-a="buyPerk:demo"'+(S.perks.demo?' disabled':'')+'>$1100</button></div>';
+   html+='<div class="row"><span>Adrenalin-Implantat \u2014 +25 Max-HP</span><button data-a="buyPerk:ironheart"'+(S.perks.ironheart?' disabled':'')+'>$1500</button></div>';
+  }
  }
  if(kind==='jobs'){
   html+='JOBZENTRALE [J]</h3>';

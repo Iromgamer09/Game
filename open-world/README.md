@@ -582,3 +582,25 @@ Neue Modul-Ebene MMPOIS zeichnet Rauten-Marker mit dunkler Kontur auf der Kreism
 - 14 neue Harness-Regressionen (W20): 9 MMPOI-Eintraege inkl. exakter Waffenladen-Koordinate (-60,-40), Heat-Decay quantitativ schneller, Cop-Kadenz 4.5 s + Cap, Heli-Spawn/Steal-Handover/Deckel/Ausstieg, Plane-Deckel/Crash/Kollision
 - 3 reine Test-Setup-Fehler beim Schreiben der Checks korrigiert (throttle-Verfall, Identity-Vergleich beim Heli-Respawn, Decay-Zweig nur bei huntPhase none)
 - Suite: 67/67 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
+
+## Update 21 — Eliten-Waffenkammer + Arme-Gegenoffensive
+
+### Schwarzmarkt Tier-2: ELITEN-WAFFENKAMMER (ab 3 eigenen Revieren)
+Wer alle 3 Bandenterritorien haelt, schaltet im Schwarzmarkt eine zusaetzliche Abteilung frei:
+- **XM-6 Minigun ($12.000):** Neue Endgame-Waffe, 200-Schuss-Trommel, 1200 RPM, voll ins Waffensystem integriert (Waffenrad, Munition, Reload, Save)
+- **Minigun-Munition x600 ($500)** — Kauf fuehrt zurueck zum Schwarzmarkt (statt Waffenhandel)
+- **Sprengmeister ($1.100):** Eigene Granaten +50% Explosionsradius (9,75 m statt 6,5 m)
+- **Adrenalin-Implantat ($1.500):** +25 Max-HP (125 Basis), sofortige Heilung beim Kauf
+- Unter 3 Revieren bleibt die Abteilung komplett verborgen (Harness-geprueft)
+
+### Arme-Gegenoffensive bei Total-Domination (3/3 Reviere)
+Das Imperium hat einen Preis: Bei 3/3 Revieren startet der Staat alle ~90-150 s eine Grossoperation gegen ein zufaelliges Revier:
+- 4 Soldaten (1 Elite-Anfuehrer) im Angriff + 90 s Timer, RADIO + NEWS-24 Durchsage
+- **Abwehr** (alle Soldaten aus): +$400 + 100 XP, Imperium haelt
+- **90 s ignoriert:** Revier wird vom Militaer besetzt und an eine NPC-Bande uebergeben (kein 'army'-Owner — Hotfix-17.1-Muster, keine undefined-Rivalen)
+- Start nur, wenn der Spieler >80 m vom Zielrevier entfernt ist; blockiert nicht die existierenden Banden-Kriegspfade (frueh in updateGangWars, vor den early-returns)
+
+### QA
+- 7 neue Harness-Regressionen (W21): Tier-2-Verriegelung (0 Reviere), Freischaltung (3/3) inkl. echtem Shop-HTML-Rendering, Minigun-Kauf (Datenmodell + Bestand $20000->$8000), Munition x600, Perks demo/ironheart (+25 Max-HP nachweislich), Gegenoffensive-Start (4 Angreifer, 1 Elite), Abwehr-Auszahlung (+$400)
+- 2 reine Test-Bugs waehrend der Entwicklung korrigiert (Shop rendert in menuBox, nicht menu; Row-Label 'XM-6 Minigun' vs. Test-Grossschreibung); 1 Patch-Anchor-Fehler sofort repariert (atomares Schreiben verhinderte Inkonsistenz)
+- Suite: 75/75 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
