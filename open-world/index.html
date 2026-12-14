@@ -1030,6 +1030,7 @@ const WPN={
  minigun:{name:'XM-6 MINIGUN',dmg:18,head:2.2,mag:200,rate:.05,spread:.05,recoil:.006,range:150,auto:true,kind:'rifle',price:12000,ammoPrice:500,reloadT:6.5}
 };
 const WORDER=['pistol','smg','rifle','shotgun','sniper','rpg','grenade','smoke','lmg','magnum','minigun'];
+const WPNBASE={};for(const k in WPN)WPNBASE[k]=WPN[k].mag;
 function initAmmo(){for(const id in WPN){if(!S.ammo[id])S.ammo[id]=WPN[id].thrown?0:{mag:WPN[id].mag,res:Math.ceil(WPN[id].mag*4)};}S.ammo.grenade=S.inv.grenade;S.ammo.smoke=S.inv.smoke;}
 initAmmo();
 function skillVal(id){return S.skills[id]||0;}
@@ -1618,6 +1619,7 @@ function updateWeapons(dt){
 }
 function saveGame(){
  try{
+  S.turfOwners=gangTurfList().map(t=>t.owner);
   const data={S,P:{pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,pitch:P.pitch,hp:P.hp,armor:P.armor},worldT};
   localStorage.setItem('openworld_save',JSON.stringify(data));
   toastMsg('Spiel gespeichert');
@@ -1629,6 +1631,8 @@ function loadGame(){
   if(!raw){toastMsg('Kein Spielstand');return;}
   const d=JSON.parse(raw);
   Object.assign(S,d.S);initAmmo();
+  if(Array.isArray(S.turfOwners))gangTurfList().forEach((t,i)=>{if(S.turfOwners[i])t.owner=S.turfOwners[i];});
+  if(S.perks.extmag){for(const id in WPN){const w=WPN[id];if(w&&!w.thrown)w.mag=WPNBASE[id];}for(const id in S.ownedWeapons){const w=WPN[id];if(w&&!w.thrown){w.mag=Math.ceil(w.mag*1.4);const am=S.ammo[id];if(am)am.mag=Math.min(am.mag,w.mag);}}}
   S.mission=null;
   if(!Array.isArray(S.collectGot))S.collectGot=[];
   for(let i=0;i<COLS.length;i++)if(colMeshes[i]&&S.collectGot.includes(i))colMeshes[i].visible=false;
@@ -4281,7 +4285,7 @@ function updateMissions(dt){
  }
 }
 function dynamicEvent(){
- const roll=dynForce!=null?dynForce:randi(0,25);
+ const roll=dynForce!=null?dynForce:randi(0,28);
  if(roll===7){
   const ang=rand(0,6.28),dd=rand(70,140);
   const x=P.pos.x+Math.cos(ang)*dd,z=P.pos.z+Math.sin(ang)*dd;
@@ -4610,6 +4614,43 @@ function dynamicEvent(){
     return null;
    },dyn:true});
   toastMsg('Meldung: Geld-Konvoi der Kraehen unterwegs \u2014 abfangen!',true);
+ }else if(roll===27){
+  const pt2=gangTurfList().filter(t=>t.owner==='player');
+  if(pt2.length<2)return;
+  const t2=pt2[randi(0,pt2.length-1)];
+  const ids2=['krahen','hafen','woelfe'];
+  const rid=ids2[randi(0,2)];
+  const crew=[];
+  for(let i2=0;i2<3;i2++){
+   const gv=new Human('gang',t2.x+rand(-20,20),t2.z+rand(-20,20),{gangId:rid});
+   gv.stateT=999;crew.push(gv);
+  }
+  setMission({kind:'dyn',title:'DYNAMISCH: SCHUTZGELD-STREIT',desc(){return 'Fremde Sammler ('+rid+') kassieren in '+t2.name+' \u2014 stelle sie ('+crew.filter(c=>!c.dead).length+'/3 uebrig)';},reward:'$350 + XP',t0:worldT,
+   marker(){const c2=crew.find(c=>!c.dead);return c2?{x:c2.pos.x,z:c2.pos.z,col:'#e84a4a'}:{x:t2.x,z:t2.z,col:'#e84a4a'};},
+   check(){
+    if(worldT-this.t0>90){toastMsg('Die Sammler sind verschwunden \u2014 Einnahmen verloren');return'fail';}
+    if(crew.every(c=>c.dead)){S.money+=350;addXP(80);toastMsg('Revier verteidigt: +$350 Schutzgeld gesichert!',true);return'done';}
+    return null;
+   },dyn:true});
+  toastMsg('Meldung: Fremde Bande kassiert Schutzgeld in '+t2.name+'!',true);
+ }else if(roll===28){
+  const pt3=gangTurfList().filter(t=>t.owner==='player');
+  if(pt3.length<2)return;
+  const t3=pt3[randi(0,pt3.length-1)];
+  const cx2=t3.x+rand(-30,30),cz2=t3.z+rand(-30,30);
+  if(groundY(cx2,cz2)<.25)return;
+  setMission({kind:'dyn',title:'DYNAMISCH: IMPERIUMS-DEAL',desc(){return 'Waffenlieferung in '+t3.name+' abholen (10m) \u2014 120s';},reward:'$200 + Ausruestung',t0:worldT,dx:cx2,dz:cz2,
+   marker(){return{x:cx2,z:cz2,col:'#3ad2a0'};},
+   check(){
+    if(worldT-this.t0>120){toastMsg('Der Lieferant ist weitergezogen');return'fail';}
+    if(d2(P.pos.x,P.pos.z,cx2,cz2)<100){
+     S.money+=200;S.inv.medkit+=2;S.inv.grenade+=3;if(S.ammo.grenade!==undefined)S.ammo.grenade=S.inv.grenade;
+     addXP(60);toastMsg('Deal abgeschlossen: +$200, +2 Medkits, +3 Granaten!',true);
+     return'done';
+    }
+    return null;
+   },dyn:true});
+  toastMsg('Dein Imperium: Waffenlieferung wartet in '+t3.name+'!',true);
  }else{
  }
 }

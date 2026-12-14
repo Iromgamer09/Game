@@ -604,3 +604,22 @@ Das Imperium hat einen Preis: Bei 3/3 Revieren startet der Staat alle ~90-150 s 
 - 7 neue Harness-Regressionen (W21): Tier-2-Verriegelung (0 Reviere), Freischaltung (3/3) inkl. echtem Shop-HTML-Rendering, Minigun-Kauf (Datenmodell + Bestand $20000->$8000), Munition x600, Perks demo/ironheart (+25 Max-HP nachweislich), Gegenoffensive-Start (4 Angreifer, 1 Elite), Abwehr-Auszahlung (+$400)
 - 2 reine Test-Bugs waehrend der Entwicklung korrigiert (Shop rendert in menuBox, nicht menu; Row-Label 'XM-6 Minigun' vs. Test-Grossschreibung); 1 Patch-Anchor-Fehler sofort repariert (atomares Schreiben verhinderte Inkonsistenz)
 - Suite: 75/75 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
+
+## Update 22/23 — Imperiums-Dyn-Events + Save/Load-Fixes
+
+### Zwei neue Dyn-Events (nur ab 2 eigenen Revieren, Pool auf 29 Rollen)
+- **SCHUTZGELD-STREIT:** Eine fremde Bande (zufaellig aus Kraehen/Hafenbruedern/Woelfen) schickt 3 Sammler in eines deiner Reviere. Alle drei innerhalb von 90 s ausschalten: +$350 + 80 XP. Ignorieren = Einnahmen weg (Fail).
+- **IMPERIUMS-DEAL:** Dein Imperium bekommt eine Waffenlieferung — Kiste im Revier abholen (10 m, 120 s): +$200, +2 Medkits, +3 Granaten, 60 XP.
+- Beide Events erscheinen nur bei >=2 Spielern-Revieren (Gate geprueft) und nutzen Marker/Timer/Belohnungs-Muster der bestehenden Dyn-Events.
+
+### Bugfix: Banden-Konvoi war nie natuerlich erreichbar
+Der U19-Konvoi (Rolle 26) wurde in den Dyn-Pool eingefuegt, aber die Obergrenze blieb bei randi(0,25) — der Konvoi war nur per Test-Hook erreichbar. Pool-Obergrenze jetzt 28, alle drei neuen Rollen sind natuerlich mischbar.
+
+### Save/Load: 3 Fixes (Roundtrip im Harness geprueft)
+1. **Territorien-Besitz wurde NICHT gespeichert** — nach Load gehoerten alle Reviere wieder den NPCs. Jetzt speichert saveGame S.turfOwners, loadGame stellt sie wieder her.
+2. **extmag-Perk wirkte nach Load nicht mehr:** Der +40%-Magazin-Mutator griff nur beim Kauf. Nach Load werden alle Magazine auf WPNBASE zurueckgesetzt und der Perk sauber re-appliziert (Harness: Minigun 200 -> 280 nach Load).
+3. Minigun-Besitz/-Munition und Perks laufen durch den Roundtrip (S wird vollstaendig serialisiert — verifiziert).
+
+### QA
+- 11 neue Harness-Regressionen (W22/W23): Event-Gates (0 Reviere -> kein Event), Start/Crew/Auszahlung beider Events (+$600 inkl. Dyn-Bonus bzw. +$450 + Ausruestung), Save/Load-Roundtrip fuer Geld (7777), Turf-Owner, Minigun-Besitz und extmag-Reapply
+- Suite: 86/86 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
