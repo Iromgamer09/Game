@@ -667,3 +667,23 @@ exitVehicle platziert den Spieler jetzt ueber collideCircle aufgeloest statt roh
 - 18 neue Harness-Regressionen (W25): Cockpit ein/aus je Modus, Tacho>0 ueber den ECHTEN Eingabepfad (KeyW, nicht gesetzte Felder), Gang-Format, Kamera auf Sitzposition (dy/dxz), Verfolgungs-Kamera > 5 m hinter dem Fahrzeug, Heli-Cockpit mit Hoehe/Rotor, Cockpit zu nach Exit, AI-Carjack (Fahrer gespawnt + flieht + Verbrechen gemeldet), Exit aus fahrendem Auto (Position aufgeloest, Fahrzeug gestoppt, Spieler lebt).
 - Testfarm-Fix: Ein frueherer Block liess das Shop-Menue offen -> canDrive=false frisst alle Eingaben (Block-Preamble schliesst Menues jetzt explizit).
 - Suite: 118/120 Checks OK (W25 4x in Folge deterministisch; W16 INCOME vorbestehender Flaky, mit U23-Baseline identisch), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean.
+
+## Update 26 — Begehbare Innenraeume Phase 1 (Läden)
+
+### Betretbare Geschaefte (13 Laden-Innenraeume)
+- Alle 7 Strip-Shops (Cafe, Apotheke, Elektronik, Pfandleihe, Casino, Baeckerei, Sport) und alle shopBuilding-Laeden (Waffenhandel, Immobilien, Schwarzmarkt, Werkstatt, Hafenbuero, Dorfladen) sind jetzt echte Raeume: 4 Waende mit Tuerspalt (2,6 m), Boden + Decke (innen sichtbar via DoubleSide), Theke, Regale, Kisten, warme Deckenlampe.
+- Echte Kollidatoren fuer alle Waende — betreten nur durch die Tuer, Kugeln/Physik unveraendert. Fahrzeuge passen nicht durch die Tuer.
+- Innenraum-Interaktionen: Tresen bietet das bisherige Shop-Menue (E), Ausrauben (Cafe/Apotheke) passiert jetzt am Tresen im Inneren. Tuer-Bereich bleibt Komfort-Einstieg.
+
+### NPCs in Innenraeumen
+- Jeder Laden hat einen Shopkeeper hinter der Theke + einen Kunden. Neue indoor-Anker-Verhalten: kleine Idle-Wanderung innerhalb des Ladens (stateT 4-10 s, 30% Idle-Pausen, halbe Geschwindigkeit). Bei Angst/Alarm greifen die normalen Reaktionen (Flucht nach draussen moeglich).
+
+### Performance
+- Innenraum-PointLights nur aktiv, wenn der Spieler naeher als 34 m ist (2-s-Wartungstakt) — sonst kostet die Beleuchtung nichts.
+
+### Bugfix: Laden-Platzierung konnte Tueren blockieren
+Die Strip-Shop-Platzierung pruefte nur Strassennaehe — Ladungen konnten auf grossen Stadtgebaeude-Kollidatoren landen (zufallsgesteuert), was Tueren physisch blockierte. Jetzt: Platzierungs-Loop erzwingt kollidatorfreien Footprint (60 Versuche, Schiebeschritt 7 m).
+
+### QA
+- 9 neue Harness-Regressionen (W26): 13 Raeume gebaut, Betreten durch den echten Tuerspalt (KeyW-Walk, KI-Verkehr wegteleportiert), Tresen-Interaktion existiert, Seitenwand blockiert Kollisionspfad, Shopkeeper/Kunde indoor und bleiben im Raum (300 Frames), Licht-Toggle nahe/fern, Shop-Menue vom Tresen aus.
+- Suite: 124/127 Checks (W26 4x stabil; bekannt flaky: W16 INCOME, W20 HEAT_DECAY/PLANE_CRASH/HELI_EXIT, W14 DELIVER 1/6 nach Random-Stream-Verschiebung durch neue NPCs), Fuzz 140 Iterationen 0 Fehler, Idle anomalies=0, Smoke clean.

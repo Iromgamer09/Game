@@ -734,7 +734,42 @@ let lampPts=[];
   lampPts=pts;
 })();
 Object.assign(poi,{hospital:[-40,-300],police:[60,-300],baseG:[-598,-560],base:[-750,-650],bunker:[-150,-762],dealer:[40,-238],market:[-20,20],gunshop:[-60,-40],blackmarket:[-230,350],airport:[700,-250],harbor:[650,480]});
-function shopBuilding(x,z,w,d,label,ry,roofMat){
+const SHOPIN=[];
+function walkInShop(x,z,w,d,col,label,kind,y0){
+ y0=y0!==undefined?y0:groundY(x,z);
+ const wall=new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide});
+ const inner=new THREE.MeshLambertMaterial({color:0x9a9184,side:THREE.DoubleSide});
+ const wood=new THREE.MeshLambertMaterial({color:0x6a4a2a});
+ const gap=2.6,seg=(w-gap)/2,hw=4;
+ // Waende (DoubleSide: von innen sichtbar), Tuerspalt in der Vorderfront (-z)
+ box(w,hw,.4,wall,x,y0+hw/2,z+d/2,0);
+ box(.4,hw,d,wall,x-w/2,y0+hw/2,z,0);
+ box(.4,hw,d,wall,x+w/2,y0+hw/2,z,0);
+ box(seg,hw,.4,wall,x-(gap/2+seg/2),y0+hw/2,z-d/2,0);
+ box(seg,hw,.4,wall,x+(gap/2+seg/2),y0+hw/2,z-d/2,0);
+ box(gap,hw-2.8,.4,wall,x,y0+hw-(hw-2.8)/2,z-d/2,0);
+ // Boden + Decke (innen sichtbar)
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(w-.7,d-.7),inner);fl.rotation.x=-Math.PI/2;fl.position.set(x,y0+.06,z);fl.receiveShadow=true;scene.add(fl);
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(w,d),inner);ce.rotation.x=Math.PI/2;ce.position.set(x,y0+hw-.22,z);scene.add(ce);
+ // Dach
+ box(w+.6,.4,d+.6,rustMat,x,y0+hw+.2,z,0);
+ // Einrichtung: Theke, Regale, Kiste, Lampe
+ box(3.2,1,.9,wood,x,y0+.5,z+d/2-1.8,0);
+ box(1.6,2.2,.5,wood,x-w/2+1.2,y0+1.1,z+1,0);
+ box(1.6,2.2,.5,wood,x+w/2-1.2,y0+1.1,z+1,0);
+ box(1,1,1,new THREE.MeshLambertMaterial({color:0x8a6a3a}),x+rand(-1,1),y0+.5,z+d/2-3.6,0);
+ box(1.4,.1,1.4,new THREE.MeshLambertMaterial({color:0xfff2d0,emissive:0xffe9b8,emissiveIntensity:.9}),x,y0+hw-.45,z,0);
+ const lt=new THREE.PointLight(0xffd9a0,.85,17);lt.position.set(x,y0+hw-1,z);scene.add(lt);lt.visible=false;
+ // Kollidatoren: Rueckwand, Seiten, Front mit Tuerspalt
+ addCol(x-w/2,x+w/2,z+d/2-.4,z+d/2,hw,y0);
+ addCol(x-w/2,x-w/2+.4,z-d/2,z+d/2,hw,y0);
+ addCol(x+w/2-.4,x+w/2,z-d/2,z+d/2,hw,y0);
+ addCol(x-w/2,x-gap/2,z-d/2,z-d/2+.4,hw,y0);
+ addCol(x+gap/2,x+w/2,z-d/2,z-d/2+.4,hw,y0);
+ SHOPIN.push({x,z,w,d,light:lt,kx:x,kz:z+d/2-3,kind});
+ return y0;
+}
+function shopBuilding(x,z,w,d,label,ry,roofMat,enclosed){
   const y0=groundY(x,z);
   const g=new THREE.Group();
   const back=box(w,4,.5,wallMat,x,y0+2,z-d/2,ry);
@@ -743,6 +778,23 @@ function shopBuilding(x,z,w,d,label,ry,roofMat){
   const roof=box(w+.6,.4,d+.6,roofMat||rustMat,x,y0+4.2,z,ry);
   box(w*.7,1,.8,woodMat,x,y0+1.05,z-d/2+1.4,ry);
   const sign=box(Math.min(w*.7,10),1.1,.2,new THREE.MeshLambertMaterial({color:0x1a1f2a,emissive:0x233c5a,emissiveIntensity:.6}),x,y0+5,z-d/2-.3,ry);
+  if(enclosed!==false){
+   const gap=2.6,seg=(w-gap)/2;
+   const wm2=new THREE.MeshLambertMaterial({color:0x9a948a,side:THREE.DoubleSide});
+   box(seg,4,.4,wm2,x-(gap/2+seg/2),y0+2,z+d/2,ry);
+   box(seg,4,.4,wm2,x+(gap/2+seg/2),y0+2,z+d/2,ry);
+   box(gap,1.1,.4,wm2,x,y0+3.45,z+d/2,ry);
+   const fl2=new THREE.Mesh(new THREE.PlaneGeometry(w-.7,d-.7),new THREE.MeshLambertMaterial({color:0x8a8072,side:THREE.DoubleSide}));fl2.rotation.x=-Math.PI/2;fl2.position.set(x,y0+.06,z);fl2.receiveShadow=true;scene.add(fl2);
+   const ce2=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:0x8a8072,side:THREE.DoubleSide}));ce2.rotation.x=Math.PI/2;ce2.position.set(x,y0+3.8,z);scene.add(ce2);
+   box(1.4,.1,1.4,new THREE.MeshLambertMaterial({color:0xfff2d0,emissive:0xffe9b8,emissiveIntensity:.9}),x,y0+3.5,z,ry);
+   const lt=new THREE.PointLight(0xffd9a0,.85,17);lt.position.set(x,y0+3,z);scene.add(lt);lt.visible=false;
+   addCol(x-w/2,x-w/2+.5,z-d/2,z+d/2,4,y0);
+   addCol(x+w/2-.5,x+w/2,z-d/2,z+d/2,4,y0);
+   addCol(x-w/2,x+w/2,z-d/2,z-d/2+.5,4,y0);
+   addCol(x-w/2,x-gap/2,z+d/2-.4,z+d/2,4,y0);
+   addCol(x+gap/2,x+w/2,z+d/2-.4,z+d/2,4,y0);
+   SHOPIN.push({x,z,w,d,light:lt,kx:x,kz:z-d/2+2.4,kind:null});
+  }
   return y0;
 }
 function addInt(x,z,r,label,fn){const it={x,z,r,label,fn,cond:null};INT.push(it);return it;}
@@ -790,9 +842,9 @@ function marketStand(x,z,ry){
  ];
  for(const[kind,label,col,bx,bz]of defs){
   let x=bx,z=bz;
-  for(let i=0;i<40;i++){if(!nearRoad(x,z,13))break;x+=7;}
+  for(let i=0;i<60;i++){if(nearRoad(x,z,13)&&!colliders.some(c=>c.h>5&&c.minX<x+7.5&&c.maxX>x-7.5&&c.minZ<z+6.5&&c.maxZ>z-6.5))break;x+=7;}
   const y=groundY(x,z);
-  addBuilding(x,z,11,9,5.5,new THREE.MeshLambertMaterial({color:col}),y);
+  walkInShop(x,z,11,9,col,label,kind,y);
   box(9,1.1,.4,new THREE.MeshLambertMaterial({color:0x2a2a30}),x,y+2.4,z-4.7,0);
   box(8,.7,.1,new THREE.MeshLambertMaterial({color:0xf0e6c8}),x,y+3.2,z-4.7,0);
   const sc=document.createElement('canvas');sc.width=256;sc.height=48;
@@ -803,11 +855,12 @@ function marketStand(x,z,ry){
   const signTex=new THREE.CanvasTexture(sc);
   const signM=new THREE.MeshBasicMaterial({map:signTex,transparent:true});
   signM.emissive=new THREE.Color(col);signM.emissiveMap=signTex;signM.emissiveIntensity=.05;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),signM);sign.position.set(x,y+4.6,z-4.55);scene.add(sign);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),signM);sign.position.set(x,y+3.9,z-4.55);scene.add(sign);
   winMats.push(signM);
-  addInt(x,z-5.5,4.5,label+' — E: '+({cafe:'Speisekarte',pharm:'Sortiment',elec:'Angebote',pawns:'Handeln',casino:'Spielen',bakery:'Sortiment',sports:'Sortiment'})[kind],()=>openShop(kind));
-  if(kind==='cafe')addInt(x+3,z-5.5,3.2,'AUSRAUBEN — E: Kasse leeren (POLIZEI!)',()=>startRobbery(x,z));
-  if(kind==='pharm')addInt(x+3,z-5.5,3.2,'AUSRAUBEN — E: Medikamente klauen (POLIZEI!)',()=>startRobbery(x,z));
+  addInt(x,z-5.5,3.5,label+' — E: '+({cafe:'Speisekarte',pharm:'Sortiment',elec:'Angebote',pawns:'Handeln',casino:'Spielen',bakery:'Sortiment',sports:'Sortiment'})[kind],()=>openShop(kind));
+  addInt(x,z+1.1,3,label+' — E: '+({cafe:'Speisekarte',pharm:'Sortiment',elec:'Angebote',pawns:'Handeln',casino:'Spielen',bakery:'Sortiment',sports:'Sortiment'})[kind],()=>openShop(kind));
+  if(kind==='cafe')addInt(x+2.2,z+2.2,2.4,'AUSRAUBEN — E: Kasse leeren (POLIZEI!)',()=>startRobbery(x,z));
+  if(kind==='pharm')addInt(x+2.2,z+2.2,2.4,'AUSRAUBEN — E: Medikamente klauen (POLIZEI!)',()=>startRobbery(x,z));
  }
 })();
 function startRobbery(x,z){
@@ -2271,6 +2324,21 @@ class Human{
    }
    return;
   }
+  if(this.indoor){
+   this.stateT-=dt;
+   if(!this.dest||this.stateT<=0){
+    this.stateT=rand(4,10);
+    if(Math.random()<.3){this.dest=null;this.state='idle';}
+    else this.setDest(this.indoor.x+rand(-this.indoor.r,this.indoor.r),this.indoor.z+rand(-this.indoor.r,this.indoor.r));
+   }
+   if(this.dest){
+    const dd=d2(this.pos.x,this.pos.z,this.dest.x,this.dest.z);
+    if(dd<1){this.dest=null;this.state='idle';}
+    else this.move(dt,this.dest.x,this.dest.z,this.speed*.45);
+   }else this.state='idle';
+   this.anim(dt,false);
+   return;
+  }
   if(this.grudge&&heat>1&&pd<this.vision&&this.callT<=0&&Math.random()<dt*.25){this.callT=4;this.witnessSev=1;this.callReason='Verdächtig';this.blameP=true;}
   if(this.chatT>0){this.chatT-=dt;this.anim(dt,false);return;}
   if(rainAmt>.5&&!this.dest&&Math.random()<dt*.15&&this.home){this.setDest(this.home[0]+rand(-4,4),this.home[1]+rand(-4,4));this.state='flee';}
@@ -2577,6 +2645,14 @@ function dogCommand(){
  dog.mode=dog.mode==='attack'?'follow':'attack';
  toastMsg(dog.mode==='attack'?'Rex: FEIND ANFALLEN!':'Rex: Bei Fuß');
  tone(dog.mode==='attack'?300:500,.15,.25);
+}
+function spawnShopNPCs(){
+ for(const s of SHOPIN){
+  const k=new Human('civ',s.kx,s.kz);
+  k.indoor={x:s.kx,z:s.kz,r:2.2};
+  const c=new Human('civ',s.x+rand(-1.5,1.5),s.z+rand(-1,1));
+  c.indoor={x:s.x,z:s.z-.5,r:2.2};
+ }
 }
 function spawnInitialHumans(){
  for(let i=0;i<30;i++){
@@ -6351,6 +6427,7 @@ function loop(){
    const far=d2(v.pos.x,v.pos.z,P.pos.x,P.pos.z)>(v.destroyed?140:400);
    if(v!==policeHeli&&far&&((v.cfg.cop&&!v.destroyed&&(!v.driver||v.driver==='AI'))||v.destroyed)){scene.remove(v.mesh);v.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose();});vehicles.splice(i,1);}
   }
+  for(const s of SHOPIN)s.light.visible=d2(P.pos.x,P.pos.z,s.x,s.z)<34;
  }
  for(const v of vehicles)v.update(dt);
  updateProjectiles(dt);
@@ -6398,6 +6475,7 @@ function loop(){
 function init(){
  spawnParkedCars();
  spawnInitialHumans();
+ spawnShopNPCs();
  spawnInitialPickups();
  P.pos.set(poi.market[0]+rand(-10,10),0,poi.market[1]+rand(-10,10));
  P.pos.y=groundY(P.pos.x,P.pos.z);
