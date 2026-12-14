@@ -3260,11 +3260,12 @@ function updatePolice(dt){
  if(S.wanted>=5){swatT-=dt;if(swatT<=0){swatT=25;
   const ang=rand(0,6.28);
   const van=spawnVehicle('swat',P.pos.x+Math.cos(ang)*130,P.pos.z+Math.sin(ang)*130,rand(0,6.28));
-  if(van){van.driver='AI';van.ai=true;van.pursuit=true;van.turnMul=1.15;}
-  for(let i=0;i<3;i++){
-   const sw=new Human('swat',van.pos.x+rand(-3,3),van.pos.z+rand(-3,3));
+  if(van){van.driver='AI';van.ai=true;van.pursuit=true;van.turnMul=1.15;van.armor=true;van.hp=Math.min(400,van.hp*1.5);}
+  for(let i=0;i<4;i++){
+   const sw=new Human('swat',van.pos.x+rand(-3,3),van.pos.z+rand(-3,3),{elite:i===0});
    sw.lastSeen={x:P.pos.x,z:P.pos.z};sw.state='combat';
   }
+  pushNews('Schwer bewaffnete SWAT-Einheit im Anmarsch');
  }}
 }
 function payFine(){
@@ -4128,7 +4129,7 @@ function failMission(reason){
  advanceMainChain();
  updateQuestLog();
 }
-let dynT=45;
+let dynT=45,dynForce=null;
 function advanceMainChain(){
  if(S.mission)return;
  const step=S.missionStep||0;
@@ -4207,7 +4208,7 @@ function updateMissions(dt){
  }
 }
 function dynamicEvent(){
- const roll=randi(0,25);
+ const roll=dynForce!=null?dynForce:randi(0,25);
  if(roll===7){
   const ang=rand(0,6.28),dd=rand(70,140);
   const x=P.pos.x+Math.cos(ang)*dd,z=P.pos.z+Math.sin(ang)*dd;
@@ -4508,6 +4509,34 @@ function dynamicEvent(){
   if(!best2)return;
   for(let i2=0;i2<3;i2++){const cv=spawnVehicle(i2===2?'tank':'jeep',best2[0]+rand(-6,6),best2[1]+rand(-6,6),rand(0,6.28));if(cv){cv.ai=true;cv.driver='AI';}}
   toastMsg('Militaerkonvoi im Anmarsch \u2014 Finger weg, wenn du keinen Krieg willst',true);
+ }else if(roll===26){
+  const ang2=rand(0,6.28),kd2=rand(140,200);
+  const kx=P.pos.x+Math.cos(ang2)*kd2,kz=P.pos.z+Math.sin(ang2)*kd2;
+  if(groundY(kx,kz)<.25)return;
+  const lead=spawnVehicle('van',kx,kz,rand(0,6.28));
+  if(!lead)return;
+  lead.driver='AI';lead.ai=true;lead.gangConvoy=true;lead.hp=Math.min(400,lead.hp*1.6);
+  for(let i2=0;i2<3;i2++){
+   const gv=new Human('gang',lead.pos.x+rand(-5,5),lead.pos.z+rand(-5,5),{gangId:'krahen'});
+   gv.grudge=true;gv.state='combat';gv.lastSeen={x:P.pos.x,z:P.pos.z};
+  }
+  let lootDone=false;
+  setMission({kind:'dyn',title:'DYNAMISCH: BANDEN-KONVOI',desc(){return lead.destroyed?'Beute am Konvoi-Wrack einsammeln (8m)!':'Konvoi der Kraehen abfangen: Geld-Van zerstoeren und Bewacher ausschalten';},reward:'$700 + XP',t0:worldT,
+   marker(){return{x:lead.pos.x,z:lead.pos.z,col:'#d2a03a'};},
+   check(){
+    if(worldT-this.t0>240){toastMsg('Konvoi entkommen \u2014 Chance vertan');return'fail';}
+    if(lead.destroyed&&!lootDone&&d2(P.pos.x,P.pos.z,lead.pos.x,lead.pos.z)<64){
+     lootDone=true;S.money+=700;addXP(250);toastMsg('Konvoi-Beute gesichert: $700!',true);
+     for(let i3=0;i3<2;i3++){
+      const hn=new Human('gang',P.pos.x+rand(-40,40),P.pos.z+rand(-40,40),{gangId:'krahen'});
+      hn.grudge=true;hn.state='combat';hn.lastSeen={x:P.pos.x,z:P.pos.z};
+     }
+     toastMsg('Die Kraehen schicken Killer!',true);
+    }
+    if(lootDone)return'done';
+    return null;
+   },dyn:true});
+  toastMsg('Meldung: Geld-Konvoi der Kraehen unterwegs \u2014 abfangen!',true);
  }else{
  }
 }

@@ -531,3 +531,25 @@ Halte 2 Bandenreviere gleichzeitig. Danach folgt der finale Story-Abschluss mit 
 - 7 neue Harness-Regressionen (W18): main5-Start nach echtem Territorien-Reset, main5-Abschluss über 3 echte `turfPlayerKill`-Captures (Owner-Wechsel nachweislich), Raid-Beschleunigung (a===3), main6-Abschluss via `raidWins`, main7-Abschluss (2 Reviere, mission null, Quests gesetzt), Pay/XP-Tabellen main5–7
 - Test-Infrastruktur: neuer `__RESETTURFS`-Hook (resettet echte Turf-Objekte statt Kopien — behebt einen reinen Test-Bug, Spielcode war korrekt)
 - Suite: 48/48 Checks OK (3× in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
+
+## Update 19 — Elite-Fahrzeuge + Banden-Konvoi-Raub
+
+### Elite-SWAT-Vans (ab 5 Fahndungssternen)
+Der 5-Sterne-SWAT-Van ist jetzt ein schweres Ausfahrzeug:
+- **Werkswagen-Panzerung** (v.armor): 30 % weniger Schaden — dieselbe Mechanik wie die Tuner-Werkstatt-Panzerung
+- **Verstaerkte Struktur:** 360 statt 240 HP (Deckel bei 400)
+- **4er-Trupp mit Elite-Anfuehrer:** Der Truppfuehrer ist ein Elite-SWAT (1,8x HP, erweiterte Sicht, erhoehte Feuerrate — U12-System), dazu 3 Standard-SWAT
+- RADIO-24-News bei jeder Elite-Ausfahrt („Schwer bewaffnete SWAT-Einheit im Anmarsch")
+
+### BANDEN-KONVOI (neuer dynamischer Auftrag)
+Neuer Dyn-Job im dynamischen Event-Pool (Rollen erweitert auf 26):
+- Ein gepanzerter Geld-Van der Kraehen (1,6x HP) faehrt 140–200 m vom Spieler mit 3 Bewachern los
+- **Auftrag:** Van zerstoeren, Wrack innerhalb von 8 m abstauben: +$700 + 250 XP
+- **Vergeltung:** Nach dem Raub schicken die Kraehen 2 Killer mit Fahnungsauftrag auf den Spieler (grudge + combat)
+- **Zeitlimit:** 240 s, sonst entkommt der Konvoi (Fail)
+- Mission-Marker verfolgt den Van live, Beschreibungstext wechselt nach der Zerstoerung auf „Beute einsammeln"
+
+### QA
+- 5 neue Harness-Regressionen (W19): Elite-SWAT-Van bei 5 Sternen (Panzerung + Elite-Trupp nachweislich gespawnt), SWAT-News-Meldung, Konvoi-Start (Mission + gepanzerter Lead-Van), 3 Bewacher, Beute-Auszahlung (+$950 inkl. Dyn-Bonus) mit Missions-Abschluss, Vergeltungs-Killer gespawnt
+- Zwei reine Test-Bugs aufgedeckt und behoben (Spielcode war korrekt): __TURFS-Export lieferte Kopien ohne Koordinaten (NaN-Playerposition im Test-Fluss), __ARMVANS-Hook pruefte falsches Flag
+- Suite: 53/53 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
