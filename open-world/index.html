@@ -2656,7 +2656,7 @@ function updateGangWars(dt){
  if(turfRaid){
   const alive=turfRaid.attackers.filter(h=>!h.dead).length;
   if(alive===0){
-   S.money+=200;addXP(60);
+   S.money+=200;addXP(60);S.raidWins=(S.raidWins||0)+1;
    toastMsg('GEGENSCHLAG ABGEWEHRT: +$200 \u2014 '+turfRaid.turf.name+' bleibt dein!',true);
    pushNews(turfRaid.turf.name+' h\u00e4lt stand \u2014 Elitekommando der '+turfRaid.rival.tn+' zerschlagen');
    turfRaid=null;raidT=rand(120,220);
@@ -4109,8 +4109,8 @@ function startSoldierJob(){
 }
 function finishMission(){
  const m=S.mission;
- const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,mech:240,medic:260,rob:1500,robbery:0,dyn:250,main1:200,main2:350,main3:600,main4:1200,trash:220,mail:240,security:350,fireman:300,jagd:280,kurier:320,engel:260};
- const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,mech:70,medic:80,rob:150,robbery:120,heist:400,strike:250,dyn:70,main1:60,main2:100,main3:180,main4:350,trash:70,mail:80,security:120,fireman:100,jagd:110,kurier:120,engel:100};
+ const pay={taxi:180,delivery:260,bus:300,soldier:1000,pilot:800,mech:240,medic:260,rob:1500,robbery:0,dyn:250,main1:200,main2:350,main3:600,main4:1200,main5:800,main6:1000,main7:2000,trash:220,mail:240,security:350,fireman:300,jagd:280,kurier:320,engel:260};
+ const xp={taxi:80,delivery:90,bus:100,soldier:300,pilot:200,mech:70,medic:80,rob:150,robbery:120,heist:400,strike:250,dyn:70,main1:60,main2:100,main3:180,main4:350,main5:250,main6:300,main7:500,trash:70,mail:80,security:120,fireman:100,jagd:110,kurier:120,engel:100};
  let cash=pay[m.kind]!==undefined?pay[m.kind]:200;
  if(m.kind==='strike')cash=400+m.wave*200;
  if(m.kind==='heist')cash=0;
@@ -4151,8 +4151,22 @@ function advanceMainChain(){
   setMission({kind:'main4',mainStep:3,title:'KAPITEL 4: DAS SCHLACHTFELD',desc:()=>'Erobere einen Kontrollpunkt für dich oder die Gang',reward:'$1200 + 350 XP',
    marker:()=>{const c=cps.find(c=>c.owner!=='army')||cps[0];return{x:c.x,z:c.z,col:'#2a6ad8'};},
    check:()=>{if(cps.some(c=>c.owner!=='army'))return'done';return null;}});
+ }else if(step===4){
+  setMission({kind:'main5',mainStep:4,title:'KAPITEL 5: DAS NEST',desc(){return 'Erobere dein erstes Bandenrevier \u2014 schalte 3 Mitglieder des Besitzer-Clans im Revier aus ('+gangTurfList().filter(t=>t.owner==='player').length+'/1 Revier)';},reward:'$800 + 250 XP',
+   marker(){const t=gangTurfList().find(t2=>t2.owner!=='player')||gangTurfList()[0];return{x:t.x,z:t.z,col:'#d24a3a'};},
+   check:()=>{if(gangTurfList().some(t=>t.owner==='player'))return'done';return null;}});
+ }else if(step===5){
+  setMission({kind:'main6',mainStep:5,title:'KAPITEL 6: STURM AUS DEM REVIER',desc(){return turfRaid?'ELITEKOMMODO IM ANMARSCH \u2014 verteidige dein Revier!':'Bewache dein Revier \u2014 die Rache kommt ('+gangTurfList().filter(t=>t.owner==='player').length+' Revier(e) halten)';},reward:'$1000 + 300 XP',
+   marker(){const t=gangTurfList().find(t2=>t2.owner==='player')||gangTurfList()[0];return{x:t.x,z:t.z,col:'#e8d020'};},
+   onInit(){raidT=3;},
+   check(){if(S.raidWins>=1)return'done';if(!gangTurfList().some(t=>t.owner==='player')&&!turfRaid){toastMsg('Revier verloren \u2014 Kapitel vorzeitig entschieden');return'done';}return null;}});
+ }else if(step===6){
+  setMission({kind:'main7',mainStep:6,title:'KAPITEL 7: KR\u00d6NUNG',desc(){return 'Halte 2 Bandenreviere gleichzeitig ('+gangTurfList().filter(t=>t.owner==='player').length+'/2)';},reward:'$2000 + 500 XP',
+   marker(){const t=gangTurfList().find(t2=>t2.owner!=='player')||gangTurfList()[0];return{x:t.x,z:t.z,col:'#2a6ad8'};},
+   check(){if(gangTurfList().filter(t=>t.owner==='player').length>=2)return'done';return null;}});
  }else{
   S.quests.push('Hauptstory abgeschlossen — Freiheitsstadt gehört dir!');
+  S.quests.push('Bandenimperium: '+gangTurfList().filter(t=>t.owner==='player').length+'/3 Reviere kontrolliert');
   toastMsg('HAUPTSTORY ABGESCHLOSSEN! Freie Spielwelt + dynamische Ereignisse',true);
  }
  S.missionStep=step+1;

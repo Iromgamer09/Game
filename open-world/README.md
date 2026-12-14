@@ -513,3 +513,21 @@ Wer ein Bandenterritorium (U16) hält, muss es verteidigen: Alle ~2–3 Minuten 
 **Fix:** Beide Kriegs-Pfade brechen jetzt sauber ab, wenn keine Rivalen mehr existieren (Neuversuch später). Bei Total-Domination gibt es einfach keine automatischen Bandenkriege mehr — der Spieler kann Territorien weiterhin einzeln erobern.
 
 **QA:** Harness 41/41 OK, Fuzz FUZZ_OK, Idle-QA 6× in Folge ohne Fehler und ohne Anomalie.
+
+## Update 18 — Story-Kapitel 5–7: Territorien-Endgame
+
+Die Hauptstory geht nach Kapitel 4 (Das Schlachtfeld) weiter und mündet direkt in das Territorien-System aus Update 16/17. Wer die Kampagne spielt, wird zum Territorien-Fürsten.
+
+### Kapitel 5 — „DAS NEST" ($800 + 250 XP)
+Erobere dein erstes Bandenrevier: Schalte 3 Mitglieder des Besitzer-Clans im Revier aus (Kill-Progression über die bewährte `turfPlayerKill`-Mechanik, <80 m Revier-Nähe). Marker zeigt das nächste noch nicht eroberte Revier.
+
+### Kapitel 6 — „STURM AUS DEM REVIER" ($1000 + 300 XP)
+Die Rache der rivalisierenden Bande: Ein Elitekommando (per `raidT`-Beschleunigung in `onInit`) greift dein Revier an. Verteidigung zählt über den neuen Zähler `S.raidWins` — ein abgewehrter Gegenschlag schließt das Kapitel ab. **Vorzeitiger Kapitel-Abschluss:** Verliert der Spieler das Revier während des Kapitels (ohne aktiven Raid), wird das Kapitel fair entschieden statt unerfüllbar zu bleiben.
+
+### Kapitel 7 — „KRÖNUNG" ($2000 + 500 XP)
+Halte 2 Bandenreviere gleichzeitig. Danach folgt der finale Story-Abschluss mit dem neuen **Imperiums-Quest** („Bandenimperium: X/3 Reviere kontrolliert") als offenes Endgame-Ziel neben der Hauptstory-Abgeschlossen-Quest.
+
+### QA
+- 7 neue Harness-Regressionen (W18): main5-Start nach echtem Territorien-Reset, main5-Abschluss über 3 echte `turfPlayerKill`-Captures (Owner-Wechsel nachweislich), Raid-Beschleunigung (a===3), main6-Abschluss via `raidWins`, main7-Abschluss (2 Reviere, mission null, Quests gesetzt), Pay/XP-Tabellen main5–7
+- Test-Infrastruktur: neuer `__RESETTURFS`-Hook (resettet echte Turf-Objekte statt Kopien — behebt einen reinen Test-Bug, Spielcode war korrekt)
+- Suite: 48/48 Checks OK (3× in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
