@@ -642,3 +642,28 @@ updateHUD laeuft nur mit 12,5 Hz (Drossel .08 s), erhaelt aber pro Aufruf nur Fr
 - 16 neue Harness-Regressionen (W24): Kill-Labels/-Farben fuer alle 5 Fraktionen (cop/swat/soldier/gang/civ), Elite-Praefix, Waffenname, Fremd-Kills erzeugen keinen Eintrag, Cap-5-Verdraengung, Fade/Expiry ueber Frame-Sim, Hitmarker-Klassen (head/kill/beide) + Sichtbarkeit + Fade nach 140 ms.
 - Baseline-Abgleich: W16 INCOME (Einnahmen-Timing) und W20 HEAT_DECAY sind vorbestehende Flaky-Checks (mit U23-Stand 4x Baseline nachgestellt, ohne U24 identisch) — keine Regression.
 - Suite: 102 Checks OK (W24 3x deterministisch), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean.
+
+## Update 25 — Cockpits & Kameras (Fahrzeuge)
+
+### Cockpit-Kamera (Taste V im Fahrzeug)
+- Umschaltung Verfolgungs- <-> Cockpit-Ansicht per V (nur im Fahrzeug, mit Toast + Sound), pro Sitzposition korrekte Augenhoehe (Auto 1,15 m, Heli 1,55 m, Flugzeug 1,35 m, Panzer 2,2 m, Bike 1,3 m).
+- Cockpit-Kamera folgt der echten Fahrzeuglage: Gier = Fahrzeug-Heading, Nick = Flugzeug-Pitch (bzw. Heli-Klimm-Neigung), Roll = Fahrzeug-Roll damped. Verfolgungs-Kamera bleibt unveraendert Default und wurde nicht angetastet.
+
+### Cockpit-Instrumente (echte Spielwerte, keine Deko)
+- Cluster unten mittig, je Fahrzeugklasse:
+  - Auto/Bike/Boot: Tacho (km/h), Drehzahl-Balken (Speed/MaxSpeed + Throttle-Anteil), Gang-Anzeige (N-6 aus echter Geschwindigkeit), Lenkrad das real mit dem Lenkwinkel dreht.
+  - Hubschrauber: Geschwindigkeit, Hoehe ueber Grund (m), Vertikalgeschwindigkeit (m/s, geglaettet ueber 0,3 s Fenster), Rotor-Leistungsbalken (Throttle).
+  - Flugzeug: Geschwindigkeit, Hoehe, Kompass-Kurs (Himmelsrichtung + Grad), Schub-Balken (Throttle).
+  - Panzer: Tacho + Gang.
+- Werte kommen direkt aus v.speed/v.pos.y/v.throttle/v.heading/groundY — aktualisiert im 12,5-Hz-HUD-Takt, DOM-Rebuild nur beim Klassenwechsel.
+
+### Bugfix: AI-Carjack — Fahrer verschwand spurlos
+Beim Einsteigen in AI-Fahrzeuge (Verkehr/Police-Patrouillen, driver='AI') wurde der Fahrer einfach geloescht — kein Aussteigen, kein Verbrechen, keine Zeugen. Jetzt: Echter Fahrer wird am Tuerausgang gespawnt (civ bzw. cop bei Polizeifahrzeugen), flieht mit Angst-Attribution (fearSrcP), bei Cops sofort combat; Fahrzeug hoert auf AI zu sein; Bei zivilen AI-Fahrzeugen wird 'Autodiebstahl' gemeldet (Polizeifahrzeuge laufen weiter ueber den bestehenden sev-3-Pfad).
+
+### Bugfix: Aussteigen konnte in Waenden/Objekten landen
+exitVehicle platziert den Spieler jetzt ueber collideCircle aufgeloest statt roh neben die Tuer — kein Feststecken mehr beim Aussteigen nahe Gebaeuden/Zaeunen (auch nach Unfaellen).
+
+### QA
+- 18 neue Harness-Regressionen (W25): Cockpit ein/aus je Modus, Tacho>0 ueber den ECHTEN Eingabepfad (KeyW, nicht gesetzte Felder), Gang-Format, Kamera auf Sitzposition (dy/dxz), Verfolgungs-Kamera > 5 m hinter dem Fahrzeug, Heli-Cockpit mit Hoehe/Rotor, Cockpit zu nach Exit, AI-Carjack (Fahrer gespawnt + flieht + Verbrechen gemeldet), Exit aus fahrendem Auto (Position aufgeloest, Fahrzeug gestoppt, Spieler lebt).
+- Testfarm-Fix: Ein frueherer Block liess das Shop-Menue offen -> canDrive=false frisst alle Eingaben (Block-Preamble schliesst Menues jetzt explizit).
+- Suite: 118/120 Checks OK (W25 4x in Folge deterministisch; W16 INCOME vorbestehender Flaky, mit U23-Baseline identisch), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean.

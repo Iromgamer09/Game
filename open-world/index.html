@@ -49,6 +49,15 @@ canvas#game{display:block}
 #killfeed{position:absolute;right:18px;top:14px;width:250px;text-align:right;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #killfeed div{margin-bottom:3px;transition:opacity .2s}
 #killfeed b{font-weight:700;letter-spacing:1px}
+#cockpit{position:absolute;inset:0;pointer-events:none;display:none}
+#ckCluster{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:16px;align-items:flex-end;background:rgba(6,10,18,.55);border:1px solid rgba(140,180,230,.25);border-radius:10px;padding:10px 20px}
+#ckCluster .g{text-align:center;min-width:64px}
+#ckCluster b{display:block;font-size:20px;color:#8fe08f;letter-spacing:1px;font-weight:700}
+#ckCluster span{font-size:10px;color:#9fb6cc;letter-spacing:2px}
+.bar2{width:64px;height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin:5px auto 2px;overflow:hidden}
+.bar2 i{display:block;height:100%;background:#ffd76a;width:0%}
+#ckWheel{width:44px;height:44px;border:4px solid rgba(200,210,230,.65);border-radius:50%;position:relative;margin:0 auto;transition:transform .12s}
+#ckWheel::before{content:'';position:absolute;left:50%;top:-4px;width:4px;height:24px;background:rgba(200,210,230,.65);transform:translateX(-50%)}
 #qlog{position:absolute;right:18px;top:110px;width:250px;font-size:12px;color:#cfe3ff;background:rgba(6,10,18,.5);padding:10px 12px;border-radius:8px;border:1px solid rgba(140,180,230,.15);display:none}
 #qlog h4{color:#ffd76a;font-size:12px;letter-spacing:2px;margin-bottom:6px}
 #qlog .q{margin-bottom:6px;color:#dfeaff}#qlog .q em{color:#9fb6cc;font-style:normal;font-size:11px}
@@ -93,6 +102,7 @@ canvas#game{display:block}
   <div id="breath">LUFT ANHALTEN: SHIFT</div>
   <canvas id="minimap" width="200" height="200"></canvas>
   <div id="killfeed"></div>
+  <div id="cockpit"><div id="ckCluster"></div></div>
   <div id="compass"><div id="compassIn"></div></div>
   <div id="vit">
     <div id="lab">ZUSTAND</div>
@@ -1530,6 +1540,7 @@ addEventListener('keydown',e=>{
   case 'KeyH':if(P.inVehicle){tone(430,.35,.25,'square');tone(330,.35,.16,'square');}else useMedkit();break;
   case 'KeyG':if(S.ownedWeapons.grenade)switchWeapon('grenade');break;
   case 'KeyF':if(P.dog)dogCommand();break;
+  case 'KeyV':if(P.inVehicle){P.camMode=P.camMode?0:1;tone(P.camMode?720:480,.06,.09);toastMsg(P.camMode?'COCKPIT-ANSICHT':'VERFOLGUNGSKAMERA');}break;
   case 'KeyE':triggerInteract();break;
   case 'Tab':toggleQuests();break;
   case 'KeyK':toggleSkills();break;
@@ -2039,6 +2050,16 @@ function enterVehicle(v){
   toastMsg(v.cfg.name+' gestohlen!');
   addXP(20);
  }
+ if(v.driver==='AI'){
+  const dk=v.cop?'cop':'civ';
+  const d=new Human(dk,v.pos.x+Math.cos(v.heading)*2.3,v.pos.z-Math.sin(v.heading)*2.3);
+  d.fleeing=10;d.fearT=16;d.fearSrcP=true;d.danger={x:v.pos.x,z:v.pos.z};
+  if(dk==='cop'){d.provoked=true;d.state='combat';d.target='P';d.lastSeen={x:v.pos.x,z:v.pos.z};}
+  v.ai=false;
+  if(!v.cop)crimeEvent(v.pos.x,v.pos.z,2,'Autodiebstahl');
+  toastMsg(v.cfg.name+' gestohlen!');
+  addXP(20);
+ }
  if(v.cop&&S.wanted<1&&v.driver!=='P')crimeEvent(v.pos.x,v.pos.z,3,'Polizeifahrzeug gestohlen');
  v.driver='P';v.ai=false;P.inVehicle=v;
  if(S.recog){
@@ -2055,7 +2076,8 @@ function exitVehicle(){
  v.driver=null;v.throttle=0;v.steer=0;v.hand=false;
  if((v.type==='heli'||v.type==='plane')&&v.fly){P.vel.y=-2;toastMsg('Achtung: Fallschirmlose Landung!');}
  if(v.type!=='heli'&&v.type!=='plane'||!v.fly){
-  P.pos.set(v.pos.x+Math.cos(v.heading)*(v.r+.9),v.pos.y,v.pos.z-Math.sin(v.heading)*(v.r+.9));
+  {const ex=v.pos.x+Math.cos(v.heading)*(v.r+.9),ez=v.pos.z-Math.sin(v.heading)*(v.r+.9);
+   const[cx2,cz2]=collideCircle(ex,ez,.45,v.pos.y);P.pos.set(cx2,v.pos.y,cz2);}
  }
  P.inVehicle=null;
  engineStop();
@@ -6003,6 +6025,53 @@ addEventListener('keydown',e=>{
 });
 document.getElementById('respawn').addEventListener('click',respawnAt);
 document.getElementById('jailbtn').addEventListener('click',()=>{P.jailT=0;releaseJail();});
+let ckClass='';
+function buildCockpit(el,cls){
+ const c=el.children&&el.children[0]?el.children[0]:el;
+ let h='';
+ if(cls==='heli')h='<div class="g"><b id="ckSpd">0</b><span>KM/H</span></div>'
+  +'<div class="g"><b id="ckAlt">0</b><span>HOEHE M</span></div>'
+  +'<div class="g"><b id="ckVs">+0.0</b><span>V/S M/S</span></div>'
+  +'<div class="g"><div class="bar2"><i id="ckThrF"></i></div><span>ROTOR</span></div>';
+ else if(cls==='plane')h='<div class="g"><b id="ckSpd">0</b><span>KM/H</span></div>'
+  +'<div class="g"><b id="ckAlt">0</b><span>HOEHE M</span></div>'
+  +'<div class="g"><b id="ckHdg">N</b><span>KURS</span></div>'
+  +'<div class="g"><div class="bar2"><i id="ckThrF"></i></div><span>SCHUB</span></div>';
+ else if(cls==='tank')h='<div class="g"><b id="ckSpd">0</b><span>KM/H</span></div>'
+  +'<div class="g"><b id="ckGear">N</b><span>GANG</span></div>';
+ else h='<div class="g"><b id="ckSpd">0</b><span>KM/H</span></div>'
+  +'<div class="g"><div class="bar2"><i id="ckRpmF"></i></div><span>DREZAHL</span></div>'
+  +'<div class="g"><b id="ckGear">N</b><span>GANG</span></div>'
+  +'<div class="g"><div id="ckWheel"></div><span>LENKUNG</span></div>';
+ c.innerHTML=h;
+}
+function updateCockpit(){
+ const el=document.getElementById('cockpit');
+ const v=P.inVehicle;
+ if(!v||P.camMode!==1||v.destroyed){if(el&&el.style.display&&el.style.display!=='none'){el.style.display='none';ckClass='';}return;}
+ el.style.display='block';
+ const cls=(v.type==='heli'||v.type==='plane'||v.type==='tank')?v.type:'car';
+ if(cls!==ckClass){ckClass=cls;buildCockpit(el,cls);}
+ const se=document.getElementById('ckSpd');if(se)se.textContent=Math.round(Math.abs(v.speed)*3.6);
+ const gear=document.getElementById('ckGear');
+ if(gear)gear.textContent=Math.abs(v.speed)<.5?'N':String(Math.min(6,Math.max(1,Math.ceil(Math.abs(v.speed)/((v.cfg.speed||30)/6)))));
+ const rpm=document.getElementById('ckRpmF');
+ if(rpm)rpm.style.width=Math.round(clamp(Math.abs(v.speed)/(v.cfg.speed||30),0,1)*88+(v.throttle?Math.abs(v.throttle)*12:0))+'%';
+ const alt=document.getElementById('ckAlt');
+ if(alt){
+  const a=Math.max(0,v.pos.y-groundY(v.pos.x,v.pos.z));alt.textContent=Math.round(a);
+  P.ckHist=P.ckHist||[];P.ckHist.push({t:nowT,a});
+  while(P.ckHist.length>2&&P.ckHist[P.ckHist.length-1].t-P.ckHist[0].t>.3)P.ckHist.shift();
+  const vs=document.getElementById('ckVs');
+  if(vs&&P.ckHist.length>1){const p0=P.ckHist[0],p1=P.ckHist[P.ckHist.length-1];const d=(p1.t-p0.t)||.01;const vsv=(p1.a-p0.a)/d;vs.textContent=(vsv>=0?'+':'')+vsv.toFixed(1);}
+ }
+ const hdg=document.getElementById('ckHdg');
+ if(hdg){const deg=((v.heading*180/Math.PI)%360+360)%360;const dirs=['N','NO','O','SO','S','SW','W','NW'];hdg.textContent=dirs[Math.round(deg/45)%8]+' '+Math.round(deg)+'\u00b0';}
+ const thr=document.getElementById('ckThrF');
+ if(thr)thr.style.width=Math.round(clamp(Math.abs(v.throttle||0),0,1)*100)+'%';
+ const wh=document.getElementById('ckWheel');
+ if(wh)wh.style.transform='rotate('+Math.round((v.steer||0)*-90)+'deg)';
+}
 function updateHUD(dt){
  hudEls.hpfill.style.width=clamp(P.hp/maxHp()*100,0,100)+'%';
  if(P.hp<25&&!P.dead){hbT-=dt;if(hbT<=0){hbT=.65;tone(68,.14,.45,'sine');}}
@@ -6036,6 +6105,7 @@ function updateHUD(dt){
  const objEl=document.getElementById('obj');
  if(mk2)objEl.textContent=(S.mission?S.mission.desc():'')+' · '+Math.round(d2(P.pos.x,P.pos.z,mk2.x,mk2.z))+'m';
  else if(objEl)objEl.textContent=S.mission?S.mission.desc():'';
+ updateCockpit();
  const kf=hudEls.killfeed;
  if(kf&&(killFeed.length||kf.innerHTML)){
   const kdt=Math.min((performance.now()-kfLast)/1000,.5);kfLast=performance.now();
@@ -6175,13 +6245,22 @@ function updatePlayer(dt){
     }else hl.intensity=0;
    }
   }
-  const fwd=V3(Math.sin(v.heading),0,Math.cos(v.heading));
-  const camTgt=v.pos.clone().add(fwd.multiplyScalar(-(7+v.r*1.6))).add(V3(0,3+v.cfg.camH,0));
-  const gy=groundY(camTgt.x,camTgt.z)+.6;
-  if(camTgt.y<gy)camTgt.y=gy;
-  {const[c2x,c2z]=collideCircle(camTgt.x,camTgt.z,.6,camTgt.y);camTgt.x=c2x;camTgt.z=c2z;}
-  camera.position.lerp(camTgt,dt*6);
-  camera.lookAt(v.pos.x,v.pos.y+1.4,v.pos.z);
+  if(P.camMode===1){
+   const seatY=v.type==='tank'?2.2:v.type==='heli'?1.55:v.type==='plane'?1.35:v.type==='bike'?1.3:1.15;
+   camera.position.set(v.pos.x,v.pos.y+seatY,v.pos.z);
+   camera.rotation.order='YXZ';
+   camera.rotation.y=v.heading+Math.PI;
+   camera.rotation.x=(v.mesh.rotation.x||0)*.9+(v.type==='heli'?(v.climb||0)*-.2:0);
+   camera.rotation.z=(v.mesh.rotation.z||0)*.4;
+  }else{
+   const fwd=V3(Math.sin(v.heading),0,Math.cos(v.heading));
+   const camTgt=v.pos.clone().add(fwd.multiplyScalar(-(7+v.r*1.6))).add(V3(0,3+v.cfg.camH,0));
+   const gy=groundY(camTgt.x,camTgt.z)+.6;
+   if(camTgt.y<gy)camTgt.y=gy;
+   {const[c2x,c2z]=collideCircle(camTgt.x,camTgt.z,.6,camTgt.y);camTgt.x=c2x;camTgt.z=c2z;}
+   camera.position.lerp(camTgt,dt*6);
+   camera.lookAt(v.pos.x,v.pos.y+1.4,v.pos.z);
+  }
   if(engineOsc){
    const eb=(v.type==='truck'||v.type==='bus'||v.type==='tractor'||v.type==='tank')?26:(v.type==='sports'||v.type==='muscle'||v.type==='rally')?58:v.type==='heli'?20:40;
    engineOsc.frequency.value=eb+Math.abs(v.speed)*(v.type==='heli'?2.2:4);
