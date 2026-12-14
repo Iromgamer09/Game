@@ -46,6 +46,9 @@ canvas#game{display:block}
 #vpanel{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);text-align:center;display:none;background:rgba(6,10,18,.55);padding:8px 22px;border-radius:8px;border:1px solid rgba(140,180,230,.2)}
 #vname{color:#ffd76a;font-size:13px;letter-spacing:2px}
 #vstats{font-size:13px;color:#cfe3ff}#vstats b{color:#8fe08f}
+#killfeed{position:absolute;right:18px;top:14px;width:250px;text-align:right;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#killfeed div{margin-bottom:3px;transition:opacity .2s}
+#killfeed b{font-weight:700;letter-spacing:1px}
 #qlog{position:absolute;right:18px;top:110px;width:250px;font-size:12px;color:#cfe3ff;background:rgba(6,10,18,.5);padding:10px 12px;border-radius:8px;border:1px solid rgba(140,180,230,.15);display:none}
 #qlog h4{color:#ffd76a;font-size:12px;letter-spacing:2px;margin-bottom:6px}
 #qlog .q{margin-bottom:6px;color:#dfeaff}#qlog .q em{color:#9fb6cc;font-style:normal;font-size:11px}
@@ -89,6 +92,7 @@ canvas#game{display:block}
   <div id="scope"><div class="lh" id="scoperange">— m</div></div>
   <div id="breath">LUFT ANHALTEN: SHIFT</div>
   <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="killfeed"></div>
   <div id="compass"><div id="compassIn"></div></div>
   <div id="vit">
     <div id="lab">ZUSTAND</div>
@@ -1045,11 +1049,11 @@ function addMoney(n){S.money+=n;}
 function spendMoney(n){const c=Math.ceil(n*priceMul());if(S.money<c)return false;S.money-=c;return true;}
 function giveWeapon(id){if(!WPN[id])return;const first=!S.ownedWeapons[id];S.ownedWeapons[id]=true;if(!WPN[id].thrown&&!S.ammo[id])S.ammo[id]={mag:WPN[id].mag,res:WPN[id].mag*3};if(first)toastMsg(WPN[id].name+' erhalten');switchWeapon(id);}
 function switchWeapon(id){if(!S.ownedWeapons[id]||P.wpn===id)return;if(P.reloadT>0){P.reloadT=0;const el=document.getElementById('rhint');el.textContent='';}P.wpn=id;P.fireT=.25;for(const k in vm)vm[k].visible=false;if(vm[id])vm[id].visible=true;updateAmmoUI();}
-const hudEls={};for(const e of['hpfill','stfill','arfill','invMed','rhint','mag','wname','gtype','wanted','cash','lvl','clock','interact','obj','toast','flash','vignette','scope','scoperange','breath','hitmarker'])hudEls[e]=document.getElementById(e);
+const hudEls={};for(const e of['hpfill','stfill','arfill','invMed','rhint','mag','wname','gtype','wanted','cash','lvl','clock','interact','obj','toast','flash','vignette','scope','scoperange','breath','hitmarker','killfeed'])hudEls[e]=document.getElementById(e);
 let toastTimer=null;
 function toastMsg(t,long){const el=hudEls.toast;el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,long?4200:2400);}
 function flashScr(op,col){const f=hudEls.flash;f.style.background=col||'#fff';f.style.opacity=op;setTimeout(()=>{if(f.style.opacity==op)f.style.opacity=0;},90);}
-function hitmark(){const h=hudEls.hitmarker;h.style.opacity=1;h.dataset.t=performance.now();}
+function hitmark(head,kill){const h=hudEls.hitmarker;h.className=(head&&kill)?'head kill':head?'head':kill?'kill':'';h.style.opacity=1;h.dataset.t=performance.now();}
 const vm={};
 let flashLight=null;
 (function buildViewmodels(){
@@ -1402,7 +1406,7 @@ function fireHitscan(spreadMul,silent){
   if(hit.type==='human'){
    const dmg=Math.round(w.dmg*(hit.head?w.head:1)*dmgMul()*(S.perks.hpammo?1.15:1));
    damageHuman(hit.obj,dmg,hit.head,d,true,true);
-   spark(hp,4,0xcc3333);hitmark();
+   spark(hp,4,0xcc3333);hitmark(hit.head,hit.obj.dead);
    if(hit.head){S.stats.headshots++;tone(1350,.06,.18);}
   }else if(hit.type==='vehicle'){
    damageVehicle(hit.obj,Math.round(w.dmg*.6*dmgMul()),true);
@@ -2536,6 +2540,7 @@ function damageHuman(h,dmg,head,dir,fromPlayer){
   h.dead=true;h.hp=0;
   tone(140,.3,.25,'sawtooth');
   if(fromPlayer){
+   pushKill(h);
    S.stats.kills++;addXP(h.faction==='civ'?10:h.faction==='cop'?60:h.faction==='soldier'?70:50);
    if(h.faction==='cop'&&S.wanted<5){S.wanted++;S.wantedT=0;toastMsg('FAHNDUNG ERHÖHT: '+S.wanted+' STERNE');}
    if(h.faction==='civ')crimeEvent(h.pos.x,h.pos.z,4,'Mord');
@@ -2941,6 +2946,15 @@ function crimeEvent(x,z,sev,reason,blame){
  }
  if(S.wanted>old)toastMsg(reason+' — Zeugen rufen die Polizei! FAHNDUNG: '+S.wanted+' STERNE',true);
  else toastMsg('Verbrechen gemeldet: '+reason);
+}
+let killFeed=[],kfLast=performance.now();
+const KILLLBL={cop:'POLIZIST',swat:'SWAT',soldier:'SOLDAT',gang:'GANG-MITGLIED',medic:'SANITAETER',dog:'DIENSTHUND',civ:'ZIVILIST'};
+function pushKill(h){
+ const lbl=(h.elite?'ELITE-':'')+(KILLLBL[h.kind]||'ZIEL');
+ const wpn=WPN[P.wpn]&&WPN[P.wpn].name?WPN[P.wpn].name.toUpperCase():'';
+ const col=h.faction==='cop'?'#4a8ae8':(h.faction==='soldier'||h.faction==='army')?'#6a8a4a':h.faction==='gang'?'#e84a4a':'#e8e8e8';
+ killFeed.push({label:lbl,wpn,col,t:5});
+ if(killFeed.length>5)killFeed.shift();
 }
 let newsQ=[],newsCd=25;
 function pushNews(t){newsQ.push(t);if(newsQ.length>6)newsQ.shift();}
@@ -6022,6 +6036,18 @@ function updateHUD(dt){
  const objEl=document.getElementById('obj');
  if(mk2)objEl.textContent=(S.mission?S.mission.desc():'')+' · '+Math.round(d2(P.pos.x,P.pos.z,mk2.x,mk2.z))+'m';
  else if(objEl)objEl.textContent=S.mission?S.mission.desc():'';
+ const kf=hudEls.killfeed;
+ if(kf&&(killFeed.length||kf.innerHTML)){
+  const kdt=Math.min((performance.now()-kfLast)/1000,.5);kfLast=performance.now();
+  let html='';
+  for(let i=killFeed.length-1;i>=0;i--){
+   const k=killFeed[i];k.t-=kdt;
+   if(k.t<=0){killFeed.splice(i,1);continue;}
+   const op=(k.t<1?Math.max(k.t,0):1).toFixed(2);
+   html+='<div style="opacity:'+op+'"><b style="color:'+k.col+'">'+k.label+'</b>'+(k.wpn?' <span style="color:#9fb6cc;font-size:11px">\u00b7 '+k.wpn+'</span>':'')+'</div>';
+  }
+  kf.innerHTML=html;
+ }
 }
 const mmCanvas=document.getElementById('minimap'),mmCtx=mmCanvas.getContext('2d');
 const MMPOIS=[[poi.gunshop,'#e8a03a'],[poi.blackmarket,'#b04ae8'],[poi.hospital,'#e86a6a'],[poi.market,'#3ad2a0'],[poi.police,'#4a8ae8'],[poi.airport,'#c8c8c8'],[poi.harbor,'#4ac8e8'],[poi.bank,'#e8d04a'],[poi.baseG,'#6a8a4a']];

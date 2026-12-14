@@ -623,3 +623,22 @@ Der U19-Konvoi (Rolle 26) wurde in den Dyn-Pool eingefuegt, aber die Obergrenze 
 ### QA
 - 11 neue Harness-Regressionen (W22/W23): Event-Gates (0 Reviere -> kein Event), Start/Crew/Auszahlung beider Events (+$600 inkl. Dyn-Bonus bzw. +$450 + Ausruestung), Save/Load-Roundtrip fuer Geld (7777), Turf-Owner, Minigun-Besitz und extmag-Reapply
 - Suite: 86/86 Checks OK (3x in Folge), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean
+
+## Update 24 — Combat-Feedback: Killfeed + Hitmarker
+
+### Killfeed (rechts oben, unter der Minimap)
+- Jeder Spieler-Kill erzeugt einen Eintrag: Opfer-Label (POLIZIST, SWAT, SOLDAT, GANG-MITGLIED, SANITAETER, DIENSTHUND, ZIVILIST — Elite-Kills mit ELITE-Praefix) + aktuell gefuehrte Waffe, farblich nach Fraktion (Polizei blau, Militaer gruen, Bande rot, Zivil weiss).
+- Maximum 5 Eintraege (aelteste werden verdraengt), Eintrag lebt 5 s, Fade-out in der letzten Sekunde, neueste Eintraege oben.
+- Nur echte Spieler-Kills feeden — NPC-gegeneinander-Kills (KI-gefechte, Bandenkriege) erscheinen NICHT. K9-Hund-Kills zaehlen als Spieler-Kills (vom Spieler befohlen).
+- Performance: innerHTML-Rebuild nur solange Eintraege existieren (leerer Feed kostet nichts).
+
+### Bugfix: Killfeed/HUD-Timer-Drossel
+updateHUD laeuft nur mit 12,5 Hz (Drossel .08 s), erhaelt aber pro Aufruf nur Frame-dt (.0167 s) — Timer waeren im Echtzeit-Spiel ~4,8x zu langsam gewesen. Der Killfeed misst jetzt die real verstrichene Zeit pro Aufruf (kfLast, gekappt bei 0,5 s) — Eintrag-Lebensdauer ist exakt 5 Echtzeit-Sekunden.
+
+### Hitmarker: Kopf-/Kill-Varianten aktiviert
+- Die CSS-Klassen #hitmarker.head (rot) und #hitmarker.kill (gold) existierten seit der Anlage, wurden aber nie gesetzt. hitmark(head,kill) setzt sie jetzt: weiss = Treffer, rot = Kopftreffer, gold = Kill, rot+gold = Kopfschuss-Kill.
+
+### QA
+- 16 neue Harness-Regressionen (W24): Kill-Labels/-Farben fuer alle 5 Fraktionen (cop/swat/soldier/gang/civ), Elite-Praefix, Waffenname, Fremd-Kills erzeugen keinen Eintrag, Cap-5-Verdraengung, Fade/Expiry ueber Frame-Sim, Hitmarker-Klassen (head/kill/beide) + Sichtbarkeit + Fade nach 140 ms.
+- Baseline-Abgleich: W16 INCOME (Einnahmen-Timing) und W20 HEAT_DECAY sind vorbestehende Flaky-Checks (mit U23-Stand 4x Baseline nachgestellt, ohne U24 identisch) — keine Regression.
+- Suite: 102 Checks OK (W24 3x deterministisch), Fuzz 140 Iterationen 0 Fehler, Idle-QA anomalies=0, Smoke clean.
